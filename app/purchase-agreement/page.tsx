@@ -4,20 +4,30 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
+import CostBreakdown from "../components/CostBreakdown";
+import {
+  PRICE_PER_PLOT  as PLOT_PRICE,
+  OPENING_PRICE,
+  HEADSTONE_PRICE,
+  LIFETIME_CARE_FEE,
+  FUNERAL_SERVICES_FEE,
+  SATURDAY_SURCHARGE,
+  TOTAL_ALL_IN_PER_GRAVE,
+} from "@/lib/plots";
 
 type BurialDay = "" | "weekday" | "saturday" | "sundayHoliday";
 type BurialDepth = "" | "single" | "double";
 
-const PLOT_PRICE = 6000;
-const OPENING_PRICE = 2000;
-const HEADSTONE_PRICE = 4000;
-const SATURDAY_SURCHARGE = 700;
-const LIFETIME_CARE_FEE = 1000;
-const PER_GRAVE_BUNDLE =
-  PLOT_PRICE + OPENING_PRICE + HEADSTONE_PRICE + LIFETIME_CARE_FEE;
-
 export default function PurchaseAgreementPage() {
-  // All services are bundled per-grave — no longer optional.
+  // Grave plot is mandatory. Each add-on can be pre-paid upfront, or
+  // deferred until time of burial.
+  const [prepay, setPrepay] = useState({
+    opening: false,
+    headstone: false,
+    care: false,
+    funeral: false,
+  });
+
   // Day and depth remain user choices because they affect scheduling.
   const [burialDay, setBurialDay] = useState<BurialDay>("");
   const [burialDepth, setBurialDepth] = useState<BurialDepth>("");
@@ -50,34 +60,38 @@ export default function PurchaseAgreementPage() {
 
   const numGraves = Math.max(selectedGraves.length, 1);
 
-  // Burial opening is now part of the per-grave bundle, $2,000 per grave.
-  const burialBasePrice = useMemo(
-    () => numGraves * OPENING_PRICE,
-    [numGraves]
-  );
-
-  // Day surcharges apply per grave (e.g., a double burial on Saturday).
+  // Day-of surcharges only apply if burial opening is being pre-paid here.
+  // (If they defer the opening, the day will be chosen at burial time.)
   const burialDayAdjustment = useMemo(() => {
+    if (!prepay.opening) return 0;
     if (burialDay === "saturday") return numGraves * SATURDAY_SURCHARGE;
-    if (burialDay === "sundayHoliday") return burialBasePrice; // doubles the opening fee
+    if (burialDay === "sundayHoliday") return numGraves * OPENING_PRICE; // doubles
     return 0;
-  }, [burialDay, burialBasePrice, numGraves]);
+  }, [prepay.opening, burialDay, numGraves]);
 
-  // Per-grave bundle: plot + opening + headstone + lifetime care.
-  const bundleSubtotal = useMemo(
-    () =>
-      numGraves *
-      (PLOT_PRICE + OPENING_PRICE + HEADSTONE_PRICE + LIFETIME_CARE_FEE),
-    [numGraves]
-  );
+  const plotSubtotal = numGraves * PLOT_PRICE;
+  const prepaidAddOns =
+    numGraves *
+    ((prepay.opening   ? OPENING_PRICE        : 0) +
+     (prepay.headstone ? HEADSTONE_PRICE      : 0) +
+     (prepay.care      ? LIFETIME_CARE_FEE    : 0) +
+     (prepay.funeral   ? FUNERAL_SERVICES_FEE : 0));
 
-  const total = useMemo(
-    () => bundleSubtotal + burialDayAdjustment,
-    [bundleSubtotal, burialDayAdjustment]
-  );
+  const dueAtBurial =
+    numGraves *
+    ((prepay.opening   ? 0 : OPENING_PRICE) +
+     (prepay.headstone ? 0 : HEADSTONE_PRICE) +
+     (prepay.care      ? 0 : LIFETIME_CARE_FEE) +
+     (prepay.funeral   ? 0 : FUNERAL_SERVICES_FEE));
 
-  // Day & depth are still required because they affect scheduling.
-  const isBurialComplete = burialDay !== "" && burialDepth !== "";
+  const dueToday  = plotSubtotal + prepaidAddOns + burialDayAdjustment;
+  const total     = dueToday; // backward-compatible alias for any leftover refs
+  const totalAllIn = numGraves * TOTAL_ALL_IN_PER_GRAVE + burialDayAdjustment;
+
+  // Burial day/depth only required when pre-paying the opening — otherwise
+  // those are chosen at burial time.
+  const isBurialComplete =
+    !prepay.opening || (burialDay !== "" && burialDepth !== "");
 
   const allAcknowledged =
     acknowledgments.general &&
@@ -125,17 +139,15 @@ export default function PurchaseAgreementPage() {
           formData,
           graves: selectedGraves,
           numGraves,
-          bundle: {
-            plot: PLOT_PRICE,
-            opening: OPENING_PRICE,
-            headstone: HEADSTONE_PRICE,
-            lifetimeCare: LIFETIME_CARE_FEE,
-            perGrave: PER_GRAVE_BUNDLE,
-          },
+          prepay,
           burialDay,
           burialDepth,
           burialDayAdjustment,
-          total,
+          plotSubtotal,
+          prepaidAddOns,
+          dueToday,
+          dueAtBurial,
+          totalAllIn,
         }),
       });
 
@@ -190,7 +202,7 @@ export default function PurchaseAgreementPage() {
               <div className="text-sm text-slate-600 space-y-1">
                 <p>
                   <span className="font-semibold text-slate-900">Contact:</span>{" "}
-                  Cemetery Administrator — (516) 445-5549
+                  MI-NY · Urgent line — (516) 603-8112 · Secondary (516) 445-5549
                 </p>
               </div>
 
@@ -202,7 +214,7 @@ export default function PurchaseAgreementPage() {
                   Return to Homepage
                 </Link>
                 <a
-                  href="tel:5164455549"
+                  href="tel:5166038112"
                   className="inline-flex items-center justify-center px-5 py-2.5 rounded-full border border-slate-200 text-sm font-medium text-slate-800 bg-white hover:border-emerald-500 hover:text-emerald-700"
                 >
                   Call for Help
@@ -248,7 +260,7 @@ export default function PurchaseAgreementPage() {
                   <div>
                     <h2 className="text-sm font-semibold text-slate-900">Graves selected from main page</h2>
                     <p className="text-[11px] text-slate-600 mt-0.5">
-                      {selectedGraves.length} {selectedGraves.length === 1 ? "grave" : "graves"} pre-filled from your selection. The full bundle below is applied to each grave.
+                      {selectedGraves.length} {selectedGraves.length === 1 ? "grave" : "graves"} pre-filled from your selection. Pre-pay any add-on services now, or settle them at burial.
                     </p>
                   </div>
                   <Link href="/#plots" className="text-[11px] text-emerald-700 hover:underline shrink-0">
@@ -265,105 +277,178 @@ export default function PurchaseAgreementPage() {
               </section>
             )}
 
+            <section className="space-y-2">
+              <CostBreakdown numGraves={numGraves} compact={false} />
+            </section>
+
             <section className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 shadow-sm">
               <h2 className="text-xl font-semibold tracking-tight text-slate-900 mb-2">
-                1. What's included
+                1. Your payment today
               </h2>
               <p className="text-xs text-slate-600 mb-4">
-                Every grave includes the complete bundle below — required for a
-                proper Islamic burial and cemetery operations. Each fee is
-                multiplied by the number of graves selected.
+                The grave plot is required at reservation. Burial, headstone,
+                lifetime care, and funeral services can be pre-paid here, or
+                paid at the time of burial — your choice.
               </p>
 
-              <div className="space-y-2 text-sm">
-                {[
-                  {
-                    name: "Grave plot",
-                    each: PLOT_PRICE,
-                    desc: "Permanent grave allocation within the MI-NY Muslim section.",
-                  },
-                  {
-                    name: "Burial / opening services",
-                    each: OPENING_PRICE,
-                    desc: "Grave opening and closing. Same price for single or double depth.",
-                  },
-                  {
-                    name: "Standard headstone package",
-                    each: HEADSTONE_PRICE,
-                    desc: "Foundation and up to 90 characters of inscription.",
-                  },
-                  {
-                    name: "Lifetime care fee",
-                    each: LIFETIME_CARE_FEE,
-                    desc: "Landscaping and grave upkeep in perpetuity.",
-                  },
-                ].map((s) => (
-                  <div
-                    key={s.name}
-                    className="flex items-start justify-between gap-4 rounded-2xl border border-slate-200 bg-emerald-50/30 p-4"
-                  >
-                    <div className="flex items-start gap-3">
-                      <span className="mt-0.5 inline-flex h-5 w-5 rounded-full bg-emerald-600 text-white items-center justify-center text-[10px]">
-                        ✓
-                      </span>
-                      <div>
-                        <div className="font-semibold text-slate-900">{s.name}</div>
-                        <div className="text-slate-500 text-xs">{s.desc}</div>
-                      </div>
+              {/* Required: grave plot */}
+              <div className="flex items-start justify-between gap-4 rounded-2xl border border-emerald-300 bg-emerald-50/60 p-4 mb-3">
+                <div className="flex items-start gap-3">
+                  <span className="mt-0.5 inline-flex h-5 w-5 rounded-full bg-emerald-700 text-white items-center justify-center text-[10px]">
+                    ✓
+                  </span>
+                  <div>
+                    <div className="font-semibold text-slate-900">
+                      Grave plot
                     </div>
-                    <div className="text-right shrink-0">
-                      <div className="text-slate-700 text-xs">
-                        ${s.each.toLocaleString()} × {numGraves}
-                      </div>
-                      <div className="font-semibold text-slate-900">
-                        ${(s.each * numGraves).toLocaleString()}
-                      </div>
+                    <div className="text-slate-500 text-xs">
+                      Permanent allocation · required at reservation
                     </div>
                   </div>
-                ))}
-
-                <div className="flex items-center justify-between pt-3 px-1 text-xs text-slate-500">
-                  <span>Per-grave bundle</span>
-                  <span className="font-semibold text-slate-700">
-                    ${PER_GRAVE_BUNDLE.toLocaleString()}
-                  </span>
+                </div>
+                <div className="text-right shrink-0">
+                  <div className="text-slate-700 text-xs">
+                    ${PLOT_PRICE.toLocaleString()} × {numGraves}
+                  </div>
+                  <div className="font-semibold text-slate-900">
+                    ${plotSubtotal.toLocaleString()}
+                  </div>
                 </div>
               </div>
 
-              <div className="mt-6 grid md:grid-cols-2 gap-4 rounded-2xl bg-slate-50 border border-slate-200 p-4">
-                <div>
-                  <label className="block mb-1.5 text-xs font-medium text-slate-700">
-                    Burial depth (required for scheduling)
-                  </label>
-                  <select
-                    value={burialDepth}
-                    onChange={(e) => setBurialDepth(e.target.value as BurialDepth)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-slate-900 text-sm bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500"
-                  >
-                    <option value="">Select burial depth</option>
-                    <option value="single">Single depth (same fee)</option>
-                    <option value="double">Double depth (same fee)</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block mb-1.5 text-xs font-medium text-slate-700">
-                    Burial day (affects scheduling fees)
-                  </label>
-                  <select
-                    value={burialDay}
-                    onChange={(e) => setBurialDay(e.target.value as BurialDay)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-slate-900 text-sm bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500"
-                  >
-                    <option value="">Select burial day</option>
-                    <option value="weekday">Monday–Friday (no surcharge)</option>
-                    <option value="saturday">Saturday (+$700 per grave)</option>
-                    <option value="sundayHoliday">
-                      Sunday / Holiday (opening fee doubled)
-                    </option>
-                  </select>
-                </div>
+              {/* Deferrable services with pre-pay toggles */}
+              <div className="space-y-2">
+                {[
+                  {
+                    key: "opening" as const,
+                    name: "Burial / opening services",
+                    each: OPENING_PRICE,
+                    desc: "Grave opening & closing. Single or double depth.",
+                  },
+                  {
+                    key: "headstone" as const,
+                    name: "Standard headstone",
+                    each: HEADSTONE_PRICE,
+                    desc: "Foundation + up to 90 characters inscription.",
+                  },
+                  {
+                    key: "care" as const,
+                    name: "Lifetime care",
+                    each: LIFETIME_CARE_FEE,
+                    desc: "Landscaping & grave upkeep in perpetuity.",
+                  },
+                  {
+                    key: "funeral" as const,
+                    name: "Funeral services package",
+                    each: FUNERAL_SERVICES_FEE,
+                    desc: "Ghusl, transport, imam, paperwork.",
+                  },
+                ].map((s) => {
+                  const checked = prepay[s.key];
+                  return (
+                    <label
+                      key={s.key}
+                      className={
+                        "flex items-start gap-3 rounded-2xl border p-4 cursor-pointer transition " +
+                        (checked
+                          ? "border-emerald-300 bg-emerald-50/60"
+                          : "border-slate-200 hover:border-slate-300 bg-white")
+                      }
+                    >
+                      <input
+                        type="checkbox"
+                        className="mt-1 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                        checked={checked}
+                        onChange={() =>
+                          setPrepay((p) => ({ ...p, [s.key]: !p[s.key] }))
+                        }
+                      />
+                      <div className="flex-1 min-w-0 flex items-start justify-between gap-4">
+                        <div>
+                          <div className="font-semibold text-slate-900">
+                            {s.name}{" "}
+                            <span
+                              className={
+                                "ml-1 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium border " +
+                                (checked
+                                  ? "bg-emerald-700 text-white border-emerald-700"
+                                  : "bg-slate-100 text-slate-600 border-slate-200")
+                              }
+                            >
+                              {checked ? "Pre-paying now" : "Pay at burial"}
+                            </span>
+                          </div>
+                          <div className="text-slate-500 text-xs mt-0.5">
+                            {s.desc}
+                          </div>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <div className="text-slate-700 text-xs">
+                            ${s.each.toLocaleString()} × {numGraves}
+                          </div>
+                          <div
+                            className={
+                              "font-semibold " +
+                              (checked ? "text-emerald-700" : "text-slate-400")
+                            }
+                          >
+                            ${(s.each * numGraves).toLocaleString()}
+                          </div>
+                        </div>
+                      </div>
+                    </label>
+                  );
+                })}
               </div>
+
+              {/* Burial day & depth — only required if pre-paying the opening */}
+              {prepay.opening && (
+                <div className="mt-6 grid md:grid-cols-2 gap-4 rounded-2xl bg-slate-50 border border-slate-200 p-4">
+                  <div className="md:col-span-2 text-[11px] text-slate-600">
+                    <span className="font-semibold text-slate-800">
+                      Schedule details:
+                    </span>{" "}
+                    Required because you are pre-paying the burial opening.
+                  </div>
+                  <div>
+                    <label className="block mb-1.5 text-xs font-medium text-slate-700">
+                      Burial depth
+                    </label>
+                    <select
+                      value={burialDepth}
+                      onChange={(e) =>
+                        setBurialDepth(e.target.value as BurialDepth)
+                      }
+                      className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-slate-900 text-sm bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500"
+                    >
+                      <option value="">Select burial depth</option>
+                      <option value="single">Single depth (same fee)</option>
+                      <option value="double">Double depth (same fee)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block mb-1.5 text-xs font-medium text-slate-700">
+                      Burial day
+                    </label>
+                    <select
+                      value={burialDay}
+                      onChange={(e) => setBurialDay(e.target.value as BurialDay)}
+                      className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-slate-900 text-sm bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500"
+                    >
+                      <option value="">Select burial day</option>
+                      <option value="weekday">
+                        Monday–Friday (no surcharge)
+                      </option>
+                      <option value="saturday">
+                        Saturday (+$700 per grave)
+                      </option>
+                      <option value="sundayHoliday">
+                        Sunday / Holiday (opening fee doubled)
+                      </option>
+                    </select>
+                  </div>
+                </div>
+              )}
             </section>
 
             <section className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 shadow-sm">
@@ -407,9 +492,20 @@ export default function PurchaseAgreementPage() {
               <div className="max-h-[420px] overflow-y-auto rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-4 text-sm text-slate-600 leading-relaxed">
                 <p>
                   <span className="font-semibold text-slate-900">Grave Purchase:</span>{" "}
-                  The price per grave is $6,000. This includes the grave plot.
-                  Twenty-five percent of each plot sale is allocated
-                  to a perpetual care fund for ongoing cemetery maintenance.
+                  The price per grave is $6,000 and is the only amount required
+                  at the time of reservation. Twenty-five percent of each plot
+                  sale is allocated to a perpetual care fund for ongoing
+                  cemetery maintenance.
+                </p>
+
+                <p>
+                  <span className="font-semibold text-slate-900">Deferrable Services:</span>{" "}
+                  Burial / opening ($2,000), standard headstone ($4,000),
+                  lifetime care ($1,000), and the funeral services package
+                  ($4,000) may be pre-paid at the time of grave reservation, or
+                  settled at the time of burial — at the family's discretion.
+                  Pre-payment locks in current pricing. The full all-in cost
+                  per grave is $17,000.
                 </p>
 
                 <p>
@@ -458,7 +554,7 @@ export default function PurchaseAgreementPage() {
 
                 <p>
                   <span className="font-semibold text-slate-900">Contact:</span>{" "}
-                  Cemetery Administrator — (516) 445-5549
+                  MI-NY · Urgent line — (516) 603-8112 · Secondary (516) 445-5549
                 </p>
               </div>
             </section>
@@ -572,7 +668,7 @@ export default function PurchaseAgreementPage() {
                 </button>
 
                 <a
-                  href="tel:5164455549"
+                  href="tel:5166038112"
                   className="inline-flex items-center justify-center px-5 py-2.5 rounded-full border border-slate-200 text-sm font-medium text-slate-800 bg-white hover:border-emerald-500 hover:text-emerald-700"
                 >
                   Call for help
@@ -585,15 +681,21 @@ export default function PurchaseAgreementPage() {
             <div className="bg-slate-900 text-slate-50 rounded-3xl p-5 shadow-sm">
               <div className="text-sm font-semibold mb-1">Pricing summary</div>
               <p className="text-[11px] text-slate-300 mb-3">
-                Review your estimated total below. Overtime is not included.
+                Pre-paid services are due today. Anything deferred is settled at
+                burial.
               </p>
 
               {selectedGraves.length > 0 && (
                 <div className="mb-3 pb-3 border-b border-slate-700">
-                  <div className="text-[10px] uppercase tracking-wide text-slate-400 mb-1.5">Selected graves</div>
+                  <div className="text-[10px] uppercase tracking-wide text-slate-400 mb-1.5">
+                    Selected graves
+                  </div>
                   <div className="flex flex-wrap gap-1">
                     {selectedGraves.map((g) => (
-                      <span key={g} className="inline-flex items-center px-2 py-0.5 rounded-full bg-slate-700 text-slate-200 text-[10px]">
+                      <span
+                        key={g}
+                        className="inline-flex items-center px-2 py-0.5 rounded-full bg-slate-700 text-slate-200 text-[10px]"
+                      >
                         {g}
                       </span>
                     ))}
@@ -601,40 +703,60 @@ export default function PurchaseAgreementPage() {
                 </div>
               )}
 
-
-              <div className="space-y-3 text-xs">
+              <div className="space-y-2 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="text-slate-300">
                     Grave plot · {numGraves} × ${PLOT_PRICE.toLocaleString()}
                   </span>
-                  <span>${(numGraves * PLOT_PRICE).toLocaleString()}</span>
+                  <span>${plotSubtotal.toLocaleString()}</span>
                 </div>
 
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-300">
-                    Burial / opening · {numGraves} × ${OPENING_PRICE.toLocaleString()}
-                  </span>
-                  <span>${(numGraves * OPENING_PRICE).toLocaleString()}</span>
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-300">
-                    Headstone · {numGraves} × ${HEADSTONE_PRICE.toLocaleString()}
-                  </span>
-                  <span>${(numGraves * HEADSTONE_PRICE).toLocaleString()}</span>
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-300">
-                    Lifetime care · {numGraves} × ${LIFETIME_CARE_FEE.toLocaleString()}
-                  </span>
-                  <span>${(numGraves * LIFETIME_CARE_FEE).toLocaleString()}</span>
-                </div>
+                {prepay.opening && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-300">
+                      Burial / opening · {numGraves} × ${OPENING_PRICE.toLocaleString()}
+                    </span>
+                    <span>
+                      ${(numGraves * OPENING_PRICE).toLocaleString()}
+                    </span>
+                  </div>
+                )}
+                {prepay.headstone && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-300">
+                      Headstone · {numGraves} × ${HEADSTONE_PRICE.toLocaleString()}
+                    </span>
+                    <span>
+                      ${(numGraves * HEADSTONE_PRICE).toLocaleString()}
+                    </span>
+                  </div>
+                )}
+                {prepay.care && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-300">
+                      Lifetime care · {numGraves} × ${LIFETIME_CARE_FEE.toLocaleString()}
+                    </span>
+                    <span>
+                      ${(numGraves * LIFETIME_CARE_FEE).toLocaleString()}
+                    </span>
+                  </div>
+                )}
+                {prepay.funeral && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-300">
+                      Funeral services · {numGraves} × ${FUNERAL_SERVICES_FEE.toLocaleString()}
+                    </span>
+                    <span>
+                      ${(numGraves * FUNERAL_SERVICES_FEE).toLocaleString()}
+                    </span>
+                  </div>
+                )}
 
                 {burialDay === "saturday" && burialDayAdjustment > 0 && (
                   <div className="flex items-center justify-between text-amber-200">
                     <span>
-                      Saturday surcharge · {numGraves} × ${SATURDAY_SURCHARGE.toLocaleString()}
+                      Saturday surcharge · {numGraves} × $
+                      {SATURDAY_SURCHARGE.toLocaleString()}
                     </span>
                     <span>${burialDayAdjustment.toLocaleString()}</span>
                   </div>
@@ -650,16 +772,31 @@ export default function PurchaseAgreementPage() {
 
               <div className="border-t border-slate-700 my-4" />
 
-              <div className="flex items-center justify-between">
-                <span className="font-medium">Estimated Total</span>
-                <span className="text-lg font-semibold text-emerald-400">
-                  ${total.toLocaleString()}
-                </span>
+              <div className="space-y-2 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-medium text-slate-100">Due today</span>
+                  <span className="text-lg font-semibold text-emerald-400">
+                    ${dueToday.toLocaleString()}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-slate-300">
+                  <span>Estimated at burial</span>
+                  <span className="font-medium">
+                    ${dueAtBurial.toLocaleString()}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between pt-2 mt-1 border-t border-dashed border-slate-700 text-slate-400">
+                  <span>Total all-in</span>
+                  <span className="font-semibold">
+                    ${totalAllIn.toLocaleString()}
+                  </span>
+                </div>
               </div>
 
               <p className="mt-4 text-[11px] leading-relaxed text-slate-300">
-                Saturday overtime begins after 12:00 PM at $300 per hour. Sunday
-                and holiday burial pricing is double the standard burial fee.
+                Burial day & funeral home arrangements not pre-paid will be
+                confirmed at the time of burial. Saturday overtime begins after
+                12:00 PM at $300 per hour.
               </p>
             </div>
 
@@ -672,10 +809,10 @@ export default function PurchaseAgreementPage() {
                 understanding the process, please call us directly.
               </p>
               <a
-                href="tel:5164455549"
+                href="tel:5166038112"
                 className="inline-flex items-center justify-center w-full px-4 py-2.5 rounded-full bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700 shadow-sm"
               >
-                Call (516) 445-5549
+                Call (516) 603-8112
               </a>
             </div>
           </aside>

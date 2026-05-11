@@ -5,17 +5,24 @@ import { formatCurrency } from "@/lib/plots";
 
 interface Props {
   selectedIds: string[];
-  total: number;
+  /** Amount the user actually pays at reservation today. */
+  dueToday: number;
+  /** Sticker price for grave + all services, for clarity. */
+  totalAllIn: number;
   reviewHref: string;
 }
 
 /**
- * Sticky bottom bar (mobile + tablet) and floating panel (desktop):
- * keeps the running cart visible at all times. The single most-requested
- * pattern for any e-commerce funnel — and especially valuable here because
- * users scroll through long content while making a meaningful choice.
+ * Sticky bottom bar that keeps the user oriented:
+ *   - "Due today" — what they actually pay at reservation
+ *   - "All-in $X,XXX" — the full eventual cost, so it's never a surprise
  */
-export default function StickyCart({ selectedIds, total, reviewHref }: Props) {
+export default function StickyCart({
+  selectedIds,
+  dueToday,
+  totalAllIn,
+  reviewHref,
+}: Props) {
   const empty = selectedIds.length === 0;
   return (
     <div
@@ -32,16 +39,25 @@ export default function StickyCart({ selectedIds, total, reviewHref }: Props) {
               <>
                 {selectedIds.length}{" "}
                 {selectedIds.length === 1 ? "grave" : "graves"} ·{" "}
-                <span className="text-slate-700">{selectedIds.slice(0, 4).join(", ")}</span>
-                {selectedIds.length > 4 && <span>, +{selectedIds.length - 4} more</span>}
+                <span className="text-slate-700">
+                  {selectedIds.slice(0, 4).join(", ")}
+                </span>
+                {selectedIds.length > 4 && (
+                  <span>, +{selectedIds.length - 4} more</span>
+                )}
               </>
             )}
           </div>
-          <div className="text-base sm:text-lg font-semibold text-emerald-700 leading-tight font-display">
-            {formatCurrency(total)}
+          <div className="flex items-baseline gap-2 leading-tight">
+            <span className="text-[10px] text-slate-500 uppercase tracking-wider">
+              Due today
+            </span>
+            <span className="text-base sm:text-lg font-semibold text-emerald-700 font-display">
+              {formatCurrency(dueToday)}
+            </span>
             {!empty && (
-              <span className="text-[11px] text-slate-500 font-sans font-normal ml-2">
-                estimated
+              <span className="text-[11px] text-slate-500 font-sans hidden sm:inline">
+                · all-in {formatCurrency(totalAllIn)}
               </span>
             )}
           </div>

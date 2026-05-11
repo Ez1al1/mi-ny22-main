@@ -36,18 +36,18 @@ export default function UrgentPage() {
 
           <div className="grid sm:grid-cols-2 gap-3">
             <a
-              href="tel:5165551212"
+              href="tel:5166038112"
               className="rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-4 font-semibold text-center"
             >
               <span className="block text-[11px] opacity-80 font-medium">
                 Urgent line · 24/7 priority
               </span>
               <span className="block text-lg font-display">
-                Call (516) 555-1212
+                Call (516) 603-8112
               </span>
             </a>
             <a
-              href="https://wa.me/15165551212?text=Asalamu%20Alaikum%20-%20we%20need%20urgent%20help%20arranging%20a%20burial"
+              href="https://wa.me/15166038112?text=Asalamu%20Alaikum%20-%20we%20need%20urgent%20help%20arranging%20a%20burial"
               target="_blank"
               rel="noreferrer"
               className="rounded-2xl bg-[#25D366] hover:bg-[#1ebd5b] text-white px-5 py-4 font-semibold text-center"

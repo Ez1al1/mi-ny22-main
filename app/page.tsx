@@ -7,10 +7,10 @@ import Header from "./components/Header";
 import Footer from "./components/Footer";
 import HeroPathPicker from "./components/HeroPathPicker";
 import AerialMap from "./components/AerialMap";
-import PlotGrid from "./components/PlotGrid";
-import FindAdjacent from "./components/FindAdjacent";
+import CemeteryPlotMap from "./components/CemeteryPlotMap";
 import StickyCart from "./components/StickyCart";
 import IslamicPattern from "./components/IslamicPattern";
+import CostBreakdown from "./components/CostBreakdown";
 
 import { useLanguage } from "@/lib/i18n/LanguageProvider";
 import {
@@ -19,6 +19,8 @@ import {
   OPENING_PRICE,
   HEADSTONE_PRICE,
   LIFETIME_CARE_FEE,
+  FUNERAL_SERVICES_FEE,
+  TOTAL_ALL_IN_PER_GRAVE,
   PAYMENT_PLAN_MIN_PLOTS,
   PAYMENT_PLAN_MONTHS,
   TOTAL_GRAVES,
@@ -26,35 +28,39 @@ import {
   type Plot,
 } from "@/lib/plots";
 
-/**
- * Tiny presentational row for the per-grave bundle breakdown.
- * Shows "<label> · 2 × $6,000" and the subtotal on the right.
- */
-function PriceRow({
-  label,
-  perGrave,
-  qty,
-  subtotal,
-}: {
+interface DeferredService {
+  key: "opening" | "headstone" | "care" | "funeral";
   label: string;
   perGrave: number;
-  qty: number;
-  subtotal: number;
-}) {
-  return (
-    <div className="flex items-start justify-between gap-3 text-xs">
-      <div className="min-w-0">
-        <div className="text-slate-800">{label}</div>
-        <div className="text-[10px] text-slate-500">
-          {qty || 0} × {formatCurrency(perGrave)}
-        </div>
-      </div>
-      <div className="font-medium text-slate-900 shrink-0">
-        {formatCurrency(subtotal)}
-      </div>
-    </div>
-  );
+  desc: string;
 }
+
+const DEFERRED_SERVICES: DeferredService[] = [
+  {
+    key: "opening",
+    label: "Burial / opening",
+    perGrave: OPENING_PRICE,
+    desc: "Grave opening & closing at burial.",
+  },
+  {
+    key: "headstone",
+    label: "Headstone",
+    perGrave: HEADSTONE_PRICE,
+    desc: "Foundation + 90 chars inscription.",
+  },
+  {
+    key: "care",
+    label: "Lifetime care",
+    perGrave: LIFETIME_CARE_FEE,
+    desc: "Landscaping & upkeep in perpetuity.",
+  },
+  {
+    key: "funeral",
+    label: "Funeral services",
+    perGrave: FUNERAL_SERVICES_FEE,
+    desc: "Ghusl, transport, imam, paperwork.",
+  },
+];
 
 export default function HomePage() {
   const { t } = useLanguage();
@@ -62,43 +68,62 @@ export default function HomePage() {
   const [selectedPlots, setSelectedPlots] = useState<string[]>([]);
   const [donation, setDonation] = useState<number | "">("");
 
-  // Per-grave bundle — every selected grave includes all four services.
-  const PER_GRAVE_TOTAL =
-    PRICE_PER_PLOT + OPENING_PRICE + HEADSTONE_PRICE + LIFETIME_CARE_FEE;
+  // Each add-on can be pre-paid upfront with the grave, or deferred until burial.
+  const [prepay, setPrepay] = useState<Record<DeferredService["key"], boolean>>({
+    opening: false,
+    headstone: false,
+    care: false,
+    funeral: false,
+  });
+
+  const toggleService = (key: DeferredService["key"]) =>
+    setPrepay((p) => ({ ...p, [key]: !p[key] }));
 
   const {
     plotSubtotal,
-    openingSubtotal,
-    headstoneSubtotal,
-    careSubtotal,
-    servicesSubtotal,
-    total,
+    prepaidAddOns,
+    dueAtBurial,
+    dueToday,
+    totalAllIn,
     monthlyPayment,
   } = useMemo(() => {
     const n = selectedPlots.length;
     const plotSubtotal = n * PRICE_PER_PLOT;
-    const openingSubtotal = n * OPENING_PRICE;
-    const headstoneSubtotal = n * HEADSTONE_PRICE;
-    const careSubtotal = n * LIFETIME_CARE_FEE;
-    const servicesSubtotal =
-      plotSubtotal + openingSubtotal + headstoneSubtotal + careSubtotal;
+
+    const prepaidAddOns =
+      n *
+      ((prepay.opening   ? OPENING_PRICE        : 0) +
+       (prepay.headstone ? HEADSTONE_PRICE      : 0) +
+       (prepay.care      ? LIFETIME_CARE_FEE    : 0) +
+       (prepay.funeral   ? FUNERAL_SERVICES_FEE : 0));
+
+    const dueAtBurial =
+      n *
+      ((prepay.opening   ? 0 : OPENING_PRICE) +
+       (prepay.headstone ? 0 : HEADSTONE_PRICE) +
+       (prepay.care      ? 0 : LIFETIME_CARE_FEE) +
+       (prepay.funeral   ? 0 : FUNERAL_SERVICES_FEE));
+
     const donationValue =
       typeof donation === "number" && donation > 0 ? donation : 0;
-    const total = servicesSubtotal + donationValue;
+
+    const dueToday  = plotSubtotal + prepaidAddOns + donationValue;
+    const totalAllIn = n * TOTAL_ALL_IN_PER_GRAVE + donationValue;
+
     const monthly =
-      n >= PAYMENT_PLAN_MIN_PLOTS && servicesSubtotal > 0
-        ? Math.round(servicesSubtotal / PAYMENT_PLAN_MONTHS)
+      n >= PAYMENT_PLAN_MIN_PLOTS && plotSubtotal > 0
+        ? Math.round(plotSubtotal / PAYMENT_PLAN_MONTHS)
         : 0;
+
     return {
       plotSubtotal,
-      openingSubtotal,
-      headstoneSubtotal,
-      careSubtotal,
-      servicesSubtotal,
-      total,
+      prepaidAddOns,
+      dueAtBurial,
+      dueToday,
+      totalAllIn,
       monthlyPayment: monthly,
     };
-  }, [selectedPlots, donation]);
+  }, [selectedPlots, donation, prepay]);
 
   const handleTogglePlot = (plot: Plot) => {
     if (plot.status !== "available") return;
@@ -106,8 +131,6 @@ export default function HomePage() {
       prev.includes(plot.id) ? prev.filter((p) => p !== plot.id) : [...prev, plot.id]
     );
   };
-
-  const handlePickAdjacent = (ids: string[]) => setSelectedPlots(ids);
 
   const handleDonationChange = (value: string) => {
     if (value === "") {
@@ -123,7 +146,7 @@ export default function HomePage() {
     selectedPlots.length + (selectedPlots.length === 1 ? " grave" : " graves");
 
   const isPaymentPlanEligible =
-    selectedPlots.length >= PAYMENT_PLAN_MIN_PLOTS && servicesSubtotal > 0;
+    selectedPlots.length >= PAYMENT_PLAN_MIN_PLOTS && plotSubtotal > 0;
 
   const reviewHref =
     selectedPlots.length > 0
@@ -184,10 +207,13 @@ export default function HomePage() {
 
               <p className="text-[11px] text-slate-500 mt-4">
                 <span className="font-semibold text-slate-700">Pricing:</span>{" "}
-                {formatCurrency(PER_GRAVE_TOTAL)} per grave, all-in (plot
-                $6,000 + burial $2,000 + headstone $4,000 + lifetime care
-                $1,000) · {TOTAL_GRAVES} total graves · {TOTAL_GRAVES - 1}{" "}
-                currently available
+                <span className="text-emerald-700 font-semibold">
+                  {formatCurrency(PRICE_PER_PLOT)}
+                </span>{" "}
+                to reserve a grave today. Burial, headstone, lifetime care, and
+                funeral services ({formatCurrency(TOTAL_ALL_IN_PER_GRAVE)}{" "}
+                all-in) can be paid upfront or at the time of burial. ·{" "}
+                {TOTAL_GRAVES} total graves · {TOTAL_GRAVES - 1} available
               </p>
             </div>
 
@@ -227,10 +253,10 @@ export default function HomePage() {
                 </p>
                 <div className="flex items-center justify-between">
                   <a
-                    href="tel:5165551212"
+                    href="tel:5166038112"
                     className="text-emerald-700 font-semibold text-[11px] hover:underline"
                   >
-                    {t("hero.urgentLine")}: (516) 555-1212
+                    {t("hero.urgentLine")}: (516) 603-8112
                   </a>
                   <span className="text-[10px] text-slate-400">Daily · 9am–10pm</span>
                 </div>
@@ -357,15 +383,15 @@ export default function HomePage() {
               {[
                 {
                   title: "Explore the layout",
-                  desc: "Review the aerial diagram and details to understand rows, Qibla orientation, and walkways.",
+                  desc: "Review the aerial diagram to understand rows, Qibla orientation, and the section layout.",
                 },
                 {
                   title: "Select your graves",
                   desc: "Choose single, side-by-side, or family plots with the simple à-la-carte selector.",
                 },
                 {
-                  title: "Add services",
-                  desc: "Optionally include burial opening, headstone, and lifetime care for each grave.",
+                  title: "Know the full cost",
+                  desc: "See the all-in burial cost upfront. Pre-pay services now, or pay each at time of burial — your choice.",
                 },
                 {
                   title: "Review & reserve",
@@ -389,10 +415,19 @@ export default function HomePage() {
           </div>
         </section>
 
+        {/* ─── Cost breakdown — full transparency before selection ─────── */}
+        <section className="py-8 lg:py-10 bg-white border-b border-slate-100">
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <CostBreakdown
+              numGraves={Math.max(selectedPlots.length, 1)}
+            />
+          </div>
+        </section>
+
         {/* ─── Plot selector ───────────────────────────────────────────── */}
         <section
           id="plots"
-          className="py-10 lg:py-14 bg-white border-b border-slate-100"
+          className="py-10 lg:py-14 bg-slate-50 border-b border-slate-100"
         >
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col lg:flex-row lg:items-start gap-8 lg:gap-10">
@@ -400,73 +435,37 @@ export default function HomePage() {
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
                   <div>
                     <h2 className="font-display text-2xl sm:text-3xl text-slate-900">
-                      Available grave sites
+                      Choose your grave
                     </h2>
                     <p className="text-xs text-slate-600 mt-1">
-                      Select one or more graves. Use arrow keys for keyboard
-                      navigation. Selecting a grave places a 72-hour soft hold —
-                      no payment is required at this step.
+                      Tap a grave to select. Only the $6,000 grave plot is due
+                      today — everything else can wait.
                     </p>
                   </div>
-                  <div className="text-[11px] text-slate-500 bg-slate-50 px-3 py-1.5 rounded-full border border-slate-200">
+                  <div className="text-[11px] text-slate-500 bg-white px-3 py-1.5 rounded-full border border-slate-200">
                     Section A · {TOTAL_GRAVES} total graves
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500 mb-4">
-                  <div className="inline-flex items-center gap-1">
-                    <span className="w-4 h-4 rounded-md border border-emerald-500 bg-emerald-50" />{" "}
-                    Available
-                  </div>
-                  <div className="inline-flex items-center gap-1">
-                    <span className="w-4 h-4 rounded-md border border-slate-300 bg-slate-100" />{" "}
-                    Reserved
-                  </div>
-                  <div className="inline-flex items-center gap-1">
-                    <span className="w-4 h-4 rounded-md border border-amber-300 bg-amber-50" />{" "}
-                    Held (72h)
-                  </div>
-                  <div className="inline-flex items-center gap-1">
-                    <span className="w-4 h-4 rounded-md border border-rose-200 bg-rose-50" />{" "}
-                    Occupied
-                  </div>
-                  <div className="inline-flex items-center gap-1">
-                    <span className="w-4 h-4 rounded-md border border-sky-200 bg-sky-50" />{" "}
-                    Walkway
-                  </div>
-                </div>
+                <CemeteryPlotMap
+                  plots={PLOTS}
+                  selectedIds={selectedPlots}
+                  onToggle={handleTogglePlot}
+                />
 
-                <div className="bg-slate-50 border border-slate-200 rounded-3xl p-4 sm:p-5 shadow-sm space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div className="text-xs font-semibold text-slate-800">
-                      Section A – Rows A–F
-                    </div>
-                    <div className="text-[11px] text-slate-500">
-                      Tap or use arrow keys · $6K per grave
-                    </div>
-                  </div>
-
-                  <PlotGrid
-                    plots={PLOTS}
-                    selectedIds={selectedPlots}
-                    onToggle={handleTogglePlot}
-                  />
-
-                  <FindAdjacent plots={PLOTS} onPickGroup={handlePickAdjacent} />
-
-                  <p className="text-[11px] text-slate-500">
-                    Graves face the Qibla (roughly east-northeast from Long
-                    Island). For a higher-resolution map or an in-person site
-                    walk, please{" "}
-                    <a
-                      href="#contact"
-                      className="text-emerald-700 hover:underline"
-                    >
-                      contact our team
-                    </a>
-                    .
-                  </p>
-                </div>
+                <p className="text-[11px] text-slate-500 mt-3">
+                  Graves face the Qibla (roughly east-northeast from Long
+                  Island). Tap a grave to select; use arrow keys for keyboard
+                  navigation. Selecting places a 72-hour soft hold — no payment
+                  required. For an in-person site walk, please{" "}
+                  <a
+                    href="#contact"
+                    className="text-emerald-700 hover:underline"
+                  >
+                    contact our team
+                  </a>
+                  .
+                </p>
               </div>
 
               {/* Selection sidebar (desktop) */}
@@ -516,70 +515,109 @@ export default function HomePage() {
                     </div>
                   </div>
 
-                  {/* Per-grave bundle breakdown — every grave includes all services */}
+                  {/* Required: grave plot */}
                   <div className="border-t border-slate-100 pt-3 space-y-2">
                     <div className="text-[11px] font-semibold text-slate-600 uppercase tracking-wide">
-                      Included with every grave
+                      Required at reservation
                     </div>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="text-slate-800 font-medium">
+                          Grave plot
+                        </div>
+                        <div className="text-[10px] text-slate-500">
+                          {selectedPlots.length || 0} ×{" "}
+                          {formatCurrency(PRICE_PER_PLOT)}
+                        </div>
+                      </div>
+                      <div className="font-semibold text-slate-900 shrink-0">
+                        {formatCurrency(plotSubtotal)}
+                      </div>
+                    </div>
+                  </div>
 
-                    <PriceRow
-                      label="Grave plot"
-                      perGrave={PRICE_PER_PLOT}
-                      qty={selectedPlots.length}
-                      subtotal={plotSubtotal}
-                    />
-                    <PriceRow
-                      label="Burial / opening services"
-                      perGrave={OPENING_PRICE}
-                      qty={selectedPlots.length}
-                      subtotal={openingSubtotal}
-                    />
-                    <PriceRow
-                      label="Standard headstone package"
-                      perGrave={HEADSTONE_PRICE}
-                      qty={selectedPlots.length}
-                      subtotal={headstoneSubtotal}
-                    />
-                    <PriceRow
-                      label="Lifetime care fee"
-                      perGrave={LIFETIME_CARE_FEE}
-                      qty={selectedPlots.length}
-                      subtotal={careSubtotal}
-                    />
-
-                    <div className="flex items-center justify-between pt-1 mt-1 border-t border-dashed border-slate-200 text-[11px] text-slate-500">
-                      <span>Per-grave total</span>
-                      <span className="font-semibold text-slate-700">
-                        {formatCurrency(PER_GRAVE_TOTAL)}
+                  {/* Optional pre-pay add-ons */}
+                  <div className="border-t border-slate-100 pt-3 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div className="text-[11px] font-semibold text-slate-600 uppercase tracking-wide">
+                        Pre-pay services (optional)
+                      </div>
+                      <span className="text-[10px] text-slate-400">
+                        or pay at burial
                       </span>
                     </div>
+                    <p className="text-[11px] text-slate-500 leading-relaxed">
+                      Anything not pre-paid is settled when burial is needed.
+                    </p>
+
+                    {DEFERRED_SERVICES.map((s) => {
+                      const checked = prepay[s.key];
+                      const n = selectedPlots.length;
+                      const lineTotal = checked ? n * s.perGrave : 0;
+                      return (
+                        <label
+                          key={s.key}
+                          className={
+                            "flex items-start gap-2 cursor-pointer rounded-lg p-1.5 -mx-1.5 transition " +
+                            (checked ? "bg-emerald-50/60" : "hover:bg-slate-50")
+                          }
+                        >
+                          <input
+                            type="checkbox"
+                            className="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                            checked={checked}
+                            onChange={() => toggleService(s.key)}
+                          />
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-baseline justify-between gap-2">
+                              <span className="text-slate-800 font-medium text-xs">
+                                {s.label}
+                              </span>
+                              <span
+                                className={
+                                  "text-xs font-semibold shrink-0 " +
+                                  (checked
+                                    ? "text-emerald-700"
+                                    : "text-slate-400")
+                                }
+                              >
+                                {checked
+                                  ? formatCurrency(lineTotal)
+                                  : `${n || 0} × ${formatCurrency(s.perGrave)}`}
+                              </span>
+                            </div>
+                            <div className="text-[10px] text-slate-500">
+                              {s.desc}
+                            </div>
+                          </div>
+                        </label>
+                      );
+                    })}
                   </div>
 
                   {/* Sadaqah */}
                   <div className="border-t border-slate-100 pt-3">
-                    <div className="space-y-1">
-                      <label
-                        htmlFor="donation"
-                        className="text-slate-800 font-medium"
-                      >
-                        Additional sadaqah (optional)
-                      </label>
-                      <div className="flex items-center gap-2 mt-1">
-                        <span className="text-xs text-slate-500">$</span>
-                        <input
-                          id="donation"
-                          type="number"
-                          min={0}
-                          step={10}
-                          placeholder="0"
-                          value={donation === "" ? "" : donation.toString()}
-                          onChange={(e) => handleDonationChange(e.target.value)}
-                          className="w-24 px-2 py-1.5 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500"
-                        />
-                        <span className="text-[11px] text-slate-500">
-                          Subsidizes hardship cases. Tax-deductible.
-                        </span>
-                      </div>
+                    <label
+                      htmlFor="donation"
+                      className="text-slate-800 font-medium"
+                    >
+                      Additional sadaqah (optional)
+                    </label>
+                    <div className="flex items-center gap-2 mt-1">
+                      <span className="text-xs text-slate-500">$</span>
+                      <input
+                        id="donation"
+                        type="number"
+                        min={0}
+                        step={10}
+                        placeholder="0"
+                        value={donation === "" ? "" : donation.toString()}
+                        onChange={(e) => handleDonationChange(e.target.value)}
+                        className="w-24 px-2 py-1.5 text-xs rounded-lg border border-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500"
+                      />
+                      <span className="text-[11px] text-slate-500">
+                        Hardship subsidy. Tax-deductible.
+                      </span>
                     </div>
                   </div>
 
@@ -589,26 +627,40 @@ export default function HomePage() {
                         <span className="font-semibold text-emerald-900">
                           Interest-free plan available
                         </span>
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-700 text-white border border-emerald-700">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-700 text-white">
                           2+ graves
                         </span>
                       </div>
-                      <p className="text-emerald-800">
-                        Eligible selections can be split into monthly payments.
-                      </p>
                       <p className="text-emerald-900 font-semibold">
-                        Approx. {formatCurrency(monthlyPayment)} / mo for 12 months
+                        Approx. {formatCurrency(monthlyPayment)} / mo for 12 months on the grave plot
                       </p>
                     </div>
                   )}
 
-                  <div className="border-t border-slate-100 pt-3 flex items-center justify-between text-sm">
-                    <span className="font-semibold text-slate-900">
-                      {t("cart.total")}
-                    </span>
-                    <span className="font-semibold text-emerald-700 font-display text-base">
-                      {formatCurrency(total)}
-                    </span>
+                  {/* Totals — three-tier summary */}
+                  <div className="border-t border-slate-100 pt-3 space-y-2">
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="font-semibold text-slate-900">
+                        Due today
+                      </span>
+                      <span className="font-semibold text-emerald-700 font-display text-lg">
+                        {formatCurrency(dueToday)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-slate-600">
+                        Estimated at burial
+                      </span>
+                      <span className="font-medium text-slate-700">
+                        {formatCurrency(dueAtBurial)}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1 border-t border-dashed border-slate-200">
+                      <span>Total all-in cost</span>
+                      <span className="font-semibold">
+                        {formatCurrency(totalAllIn)}
+                      </span>
+                    </div>
                   </div>
 
                   <Link
@@ -625,9 +677,8 @@ export default function HomePage() {
                   </Link>
 
                   <p className="text-[11px] text-slate-500">
-                    No payment is required to review. A reservation hold is
-                    placed automatically; you have 72 hours to discuss with
-                    family.
+                    No payment is required to review. A 72-hour soft hold is
+                    placed; you have time to discuss with family.
                   </p>
                 </div>
               </aside>
@@ -966,21 +1017,21 @@ export default function HomePage() {
                         Urgent burial line
                       </div>
                       <a
-                        href="tel:5165551212"
+                        href="tel:5166038112"
                         className="font-semibold text-slate-50 hover:text-emerald-300"
                       >
-                        (516) 555-1212
+                        (516) 603-8112
                       </a>
                     </div>
                     <div>
                       <div className="text-[11px] text-slate-400">WhatsApp</div>
                       <a
-                        href="https://wa.me/15165551212"
+                        href="https://wa.me/15166038112"
                         target="_blank"
                         rel="noreferrer"
                         className="font-semibold text-slate-50 hover:text-emerald-300"
                       >
-                        wa.me/15165551212
+                        wa.me/15166038112
                       </a>
                     </div>
                     <div>
@@ -1056,7 +1107,8 @@ export default function HomePage() {
 
       <StickyCart
         selectedIds={selectedPlots}
-        total={total}
+        dueToday={dueToday}
+        totalAllIn={totalAllIn}
         reviewHref={reviewHref}
       />
     </div>

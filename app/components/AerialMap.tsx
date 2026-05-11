@@ -4,7 +4,7 @@
  * SVG illustration of the MI-NY allotted section.
  * The aerial photo provided is dim and partially empty (one grave on the bottom right).
  * This illustration serves as a clean, dignified diagrammatic substitute that:
- *   - shows the field, walkways, perimeter wall, and one existing grave
+ *   - shows the field, perimeter wall, and one existing grave
  *   - upgrades gracefully when a real aerial is dropped at /public/aerial.jpg
  *
  * Highlighted plots can be passed in to "preview" a user's selection on the map.
@@ -79,12 +79,6 @@ export default function AerialMap({
 
         {/* Inner perimeter (right side wall) */}
         <rect x="780" y="0" width="20" height="480" fill="#9a988e" opacity="0.6" />
-
-        {/* Horizontal walkway (between row A and row B/C) */}
-        <rect x="20" y="350" width="740" height="22" fill="#b8a988" opacity="0.5" />
-
-        {/* Vertical accent walkway near right edge */}
-        <rect x="640" y="40" width="14" height="330" fill="#b8a988" opacity="0.35" />
 
         {/* Plot grid markers — light boxes representing planned graves */}
         {/* Rows A (top) through F (bottom), 10 per row, behind the existing grave */}

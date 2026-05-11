@@ -7,7 +7,7 @@
 export default function WhatsAppFab() {
   return (
     <a
-      href="https://wa.me/15165551212?text=Asalamu%20Alaikum%20-%20I%20have%20a%20question%20about%20MI-NY"
+      href="https://wa.me/15166038112?text=Asalamu%20Alaikum%20-%20I%20have%20a%20question%20about%20MI-NY"
       target="_blank"
       rel="noreferrer"
       aria-label="Chat with us on WhatsApp"

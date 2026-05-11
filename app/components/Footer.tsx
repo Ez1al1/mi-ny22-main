@@ -36,8 +36,13 @@ export default function Footer() {
           <div className="font-semibold text-slate-900 mb-2">MI-NY contact</div>
           <ul className="space-y-1.5">
             <li>
-              <a href="tel:5165551212" className="hover:text-emerald-700">
-                Urgent line · (516) 555-1212
+              <a href="tel:5166038112" className="hover:text-emerald-700">
+                Urgent line · (516) 603-8112
+              </a>
+            </li>
+            <li>
+              <a href="tel:5164455549" className="hover:text-emerald-700">
+                Secondary · (516) 445-5549
               </a>
             </li>
             <li>
@@ -47,12 +52,12 @@ export default function Footer() {
             </li>
             <li>
               <a
-                href="https://wa.me/15165551212"
+                href="https://wa.me/15166038112"
                 target="_blank"
                 rel="noreferrer"
                 className="hover:text-emerald-700"
               >
-                WhatsApp · (516) 555-1212
+                WhatsApp · (516) 603-8112
               </a>
             </li>
           </ul>

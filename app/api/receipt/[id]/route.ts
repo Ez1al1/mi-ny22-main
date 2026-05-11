@@ -28,7 +28,7 @@ This is a stub. Replace with a generated PDF including:
   - Donation amount and date
   - Board signatory
 
-Send: info@mi-ny.net | (516) 555-1212
+Send: info@mi-ny.net | (516) 603-8112
 `;
 
   return new NextResponse(body, {
