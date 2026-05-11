@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import Header from "../components/Header";
+import Footer from "../components/Footer";
 
 type BurialDay = "" | "weekday" | "saturday" | "sundayHoliday";
 type BurialDepth = "" | "single" | "double";
@@ -51,8 +53,6 @@ export default function PurchaseAgreementPage() {
     if (params.get("lifetimeCare") === "true") updateService("lifetimeCare", true);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  const year = useMemo(() => new Date().getFullYear(), []);
 
   const burialBasePrice = useMemo(() => {
     if (!services.burial) return 0;
@@ -159,30 +159,8 @@ export default function PurchaseAgreementPage() {
 
   if (submitted) {
     return (
-      <div className="bg-slate-50 text-slate-900 antialiased min-h-screen">
-        <header className="sticky top-0 z-30 bg-white/80 backdrop-blur border-b border-slate-100">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between py-3">
-            <div className="flex items-center gap-3">
-              <div className="h-9 w-9 rounded-full bg-emerald-600 flex items-center justify-center text-white font-semibold text-sm">
-                MI
-              </div>
-              <div>
-                <div className="font-semibold tracking-tight text-xs sm:text-sm">
-                  MARKAZ E ISLAMI NEW YORK
-                </div>
-                <div className="text-[10px] sm:text-xs text-slate-500">
-                  Roslyn Cemetery · Muslim Burial Services
-                </div>
-              </div>
-            </div>
-            <Link
-              href="/"
-              className="inline-flex items-center px-4 py-2 rounded-full border border-slate-200 text-sm font-medium text-slate-700 hover:border-emerald-500 hover:text-emerald-700"
-            >
-              Back to Home
-            </Link>
-          </div>
-        </header>
+      <div className="bg-slate-50 text-slate-900 min-h-screen">
+        <Header variant="sub" />
 
         <main className="py-12 sm:py-16">
           <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -235,65 +213,27 @@ export default function PurchaseAgreementPage() {
           </div>
         </main>
 
-        <footer className="border-t border-slate-200 bg-slate-50 py-6">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-500">
-            <div>© {year} Markaz e Islami New York · Non-profit organization.</div>
-            <div className="flex flex-wrap items-center gap-3">
-              <span>Roslyn Cemetery · Muslim Section</span>
-              <span className="hidden sm:inline text-slate-300">·</span>
-              <span>MI-NY.net</span>
-            </div>
-          </div>
-        </footer>
+        <Footer />
       </div>
     );
   }
 
   return (
-    <div className="bg-slate-50 text-slate-900 antialiased min-h-screen">
-      <header className="sticky top-0 z-30 bg-white/80 backdrop-blur border-b border-slate-100">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between py-3">
-          <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-full bg-emerald-600 flex items-center justify-center text-white font-semibold text-sm">
-              MI
-            </div>
-            <div>
-              <div className="font-semibold tracking-tight text-xs sm:text-sm">
-                MARKAZ E ISLAMI NEW YORK
-              </div>
-              <div className="text-[10px] sm:text-xs text-slate-500">
-                Roslyn Cemetery · Muslim Burial Services
-              </div>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              className="inline-flex items-center px-3 sm:px-4 py-1.5 sm:py-2 rounded-full border border-slate-200 text-[11px] sm:text-sm font-medium text-slate-700 hover:border-emerald-500 hover:text-emerald-700"
-            >
-              Back to Home
-            </Link>
-            <a
-              href="tel:5164455549"
-              className="inline-flex items-center px-3 sm:px-4 py-1.5 sm:py-2 rounded-full bg-emerald-600 text-white text-[11px] sm:text-sm font-medium hover:bg-emerald-700 shadow-sm"
-            >
-              Call for Help
-            </a>
-          </div>
-        </div>
-      </header>
+    <div className="bg-slate-50 text-slate-900 min-h-screen">
+      <Header variant="sub" />
 
-      <section className="border-b border-slate-100 bg-[radial-gradient(circle_at_top_left,_#bbf7d0_0,_#ecfeff_30%,_#f9fafb_70%)]">
+      <section className="border-b border-slate-100 bg-paper">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-14">
           <p className="inline-flex items-center gap-2 text-[11px] font-medium px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 mb-3 border border-emerald-100">
             Direct agreement page
           </p>
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-tight text-slate-900 mb-3">
+          <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl tracking-tight text-slate-900 mb-3">
             Purchase agreement
           </h1>
-          <p className="text-slate-600 text-[13px] sm:text-sm leading-relaxed max-w-3xl">
-            This page can be shared directly with families as a standalone link.
-            It uses the same styling and rules as the main MI-NY website.
+          <p className="text-slate-700 text-sm sm:text-base leading-relaxed max-w-3xl">
+            Review your selections, accept the terms, and we'll handle the
+            rest. No payment is taken on this page — final pricing is confirmed
+            by our team before any transaction.
           </p>
         </div>
       </section>
@@ -743,16 +683,7 @@ export default function PurchaseAgreementPage() {
         </div>
       </main>
 
-      <footer className="border-t border-slate-200 bg-slate-50 py-6">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-500">
-          <div>© {year} Markaz e Islami New York · Non-profit organization.</div>
-          <div className="flex flex-wrap items-center gap-3">
-            <span>Roslyn Cemetery · Muslim Section</span>
-            <span className="hidden sm:inline text-slate-300">·</span>
-            <span>MI-NY.net</span>
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }
