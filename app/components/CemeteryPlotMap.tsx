@@ -213,37 +213,6 @@ export default function CemeteryPlotMap({
           </g>
         ))}
 
-        {/* Compass with Qibla arrow, top-left */}
-        <g transform="translate(60, 70)">
-          <circle r="34" fill="rgba(15, 23, 42, 0.55)" stroke="rgba(255,255,255,0.4)" strokeWidth="1" />
-          <text
-            y="-12"
-            textAnchor="middle"
-            fontSize="10"
-            fill="#fff"
-            fontFamily="ui-sans-serif, system-ui"
-            fontWeight="600"
-          >
-            N
-          </text>
-          <line x1="0" y1="-6" x2="0" y2="6" stroke="rgba(255,255,255,0.4)" />
-          <line x1="-6" y1="0" x2="6" y2="0" stroke="rgba(255,255,255,0.4)" />
-          {/* Qibla arrow — points ENE from NY */}
-          <g transform="rotate(60)">
-            <line x1="0" y1="0" x2="22" y2="0" stroke="#fcd34d" strokeWidth="2" />
-            <polygon points="22,-4 30,0 22,4" fill="#fcd34d" />
-          </g>
-          <text
-            y="22"
-            textAnchor="middle"
-            fontSize="8"
-            fill="#fcd34d"
-            fontFamily="ui-sans-serif, system-ui"
-          >
-            QIBLA
-          </text>
-        </g>
-
         {/* Title plaque */}
         <g transform="translate(550, 60)">
           <rect
@@ -281,11 +250,11 @@ export default function CemeteryPlotMap({
         {ROWS.map((r, i) => (
           <text
             key={r}
-            x={GRID_X - 18}
-            y={GRID_Y + i * (CELL_H + ROW_GAP) + CELL_H / 2 + 4}
-            fontSize="13"
-            fontWeight="600"
-            fill="rgba(255,255,255,0.75)"
+            x={GRID_X - 22}
+            y={GRID_Y + i * (CELL_H + ROW_GAP) + CELL_H / 2 + 6}
+            fontSize="20"
+            fontWeight="700"
+            fill="rgba(255,255,255,0.9)"
             fontFamily="ui-sans-serif, system-ui"
             textAnchor="end"
           >
@@ -371,17 +340,17 @@ export default function CemeteryPlotMap({
               {/* Label */}
               <text
                 x={CELL_W / 2}
-                y={CELL_H / 2 + 4}
+                y={CELL_H / 2 + 7}
                 textAnchor="middle"
-                fontSize="13"
-                fontWeight="600"
+                fontSize="20"
+                fontWeight="700"
                 fontFamily="ui-sans-serif, system-ui"
                 fill={
                   sel
                     ? "#ffffff"
                     : occupied
-                    ? "rgba(255,255,255,0.85)"
-                    : "#3f3a2a"
+                    ? "rgba(255,255,255,0.9)"
+                    : "#2a2618"
                 }
               >
                 {p.label}
@@ -416,31 +385,28 @@ export default function CemeteryPlotMap({
         })}
 
         {/* Legend strip at bottom */}
-        <g transform={`translate(${VB_W / 2 - 215}, ${VB_H - 70})`}>
+        <g transform={`translate(${VB_W / 2 - 175}, ${VB_H - 74})`}>
           <rect
             x="0"
             y="0"
-            width="430"
-            height="36"
-            rx="18"
+            width="350"
+            height="40"
+            rx="20"
             fill="rgba(15, 23, 42, 0.55)"
             stroke="rgba(255,255,255,0.2)"
           />
-          <g fontSize="10" fontFamily="ui-sans-serif, system-ui" fill="#fff">
-            <g transform="translate(18, 18)">
-              <rect width="14" height="10" rx="2" fill="url(#cm-sand)" stroke="rgba(74,69,52,0.5)" />
-              <text x="20" y="9">Available · $6,000</text>
+          <g fontSize="12" fontFamily="ui-sans-serif, system-ui" fill="#fff">
+            <g transform="translate(22, 20)">
+              <rect width="16" height="12" rx="2" fill="url(#cm-sand)" stroke="rgba(74,69,52,0.5)" />
+              <text x="22" y="11">Available · $6,000</text>
             </g>
-            <g transform="translate(160, 18)">
-              <rect width="14" height="10" rx="2" fill="url(#cm-selected)" />
-              <text x="20" y="9">Selected</text>
+            <g transform="translate(170, 20)">
+              <rect width="16" height="12" rx="2" fill="url(#cm-selected)" />
+              <text x="22" y="11">Selected</text>
             </g>
-            <g transform="translate(260, 18)">
-              <rect width="14" height="10" rx="2" fill="url(#cm-dirt)" />
-              <text x="20" y="9">Occupied</text>
-            </g>
-            <g transform="translate(360, 18)">
-              <text y="9">↗ Qibla orientation</text>
+            <g transform="translate(265, 20)">
+              <rect width="16" height="12" rx="2" fill="url(#cm-dirt)" />
+              <text x="22" y="11">Occupied</text>
             </g>
           </g>
         </g>
@@ -485,7 +451,6 @@ function FloatingTooltip({ plot, selected }: { plot: Plot; selected: boolean }) 
         <div className="text-slate-500 mt-0.5">
           Row {plot.row} · Position {plot.col}
         </div>
-        <div className="text-slate-500">Orientation: facing Qibla ↗</div>
         {plot.status === "available" ? (
           <div className="text-emerald-700 font-medium mt-1">
             {selected ? "Selected" : `${formatCurrency(PRICE_PER_PLOT)} · click to select`}

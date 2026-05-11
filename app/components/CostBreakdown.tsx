@@ -18,7 +18,7 @@ interface Segment {
   /** Tailwind classes for the segment fill + the card accent */
   fill: string;
   cardAccent: string;
-  whenDue: "At reservation" | "At time of burial" | "Optional upfront";
+  whenDue: "At reservation" | "At time of burial" | "Pay now or at burial";
   desc: string;
 }
 
@@ -50,7 +50,7 @@ const SEGMENTS: Segment[] = [
     amount: HEADSTONE_PRICE,
     fill: "bg-emerald-400",
     cardAccent: "border-slate-200 bg-white",
-    whenDue: "Optional upfront",
+    whenDue: "Pay now or at burial",
     desc: "Foundation + up to 90 characters of inscription.",
   },
   {
@@ -60,7 +60,7 @@ const SEGMENTS: Segment[] = [
     amount: LIFETIME_CARE_FEE,
     fill: "bg-amber-400",
     cardAccent: "border-slate-200 bg-white",
-    whenDue: "Optional upfront",
+    whenDue: "Pay now or at burial",
     desc: "Landscaping & upkeep in perpetuity.",
   },
   {
@@ -182,7 +182,7 @@ export default function CostBreakdown({
                     "inline-flex items-center px-2 py-0.5 rounded-full border " +
                     (s.whenDue === "At reservation"
                       ? "bg-emerald-50 text-emerald-800 border-emerald-200"
-                      : s.whenDue === "Optional upfront"
+                      : s.whenDue === "Pay now or at burial"
                       ? "bg-amber-50 text-amber-800 border-amber-200"
                       : "bg-slate-50 text-slate-600 border-slate-200")
                   }

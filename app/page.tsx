@@ -310,29 +310,6 @@ export default function HomePage() {
 
               <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4">
                 <div className="font-semibold text-slate-900 mb-1">
-                  Cemetery manager
-                </div>
-                <p className="text-slate-700 leading-relaxed">
-                  Angelo Uliano
-                  <br />
-                  <a href="tel:5167575922" className="hover:text-emerald-700">
-                    (516) 757-5922
-                  </a>
-                  <br />
-                  <a
-                    href="mailto:RoslynCemeteryMgr@gmail.com"
-                    className="hover:text-emerald-700"
-                  >
-                    RoslynCemeteryMgr@gmail.com
-                  </a>
-                </p>
-                <p className="text-[11px] text-slate-500 mt-2">
-                  Office at the historic Toll House. By appointment only.
-                </p>
-              </div>
-
-              <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4">
-                <div className="font-semibold text-slate-900 mb-1">
                   Visiting hours
                 </div>
                 <p className="text-slate-700">Daily · 9:00 AM – 5:00 PM</p>
@@ -454,8 +431,7 @@ export default function HomePage() {
                 />
 
                 <p className="text-[11px] text-slate-500 mt-3">
-                  Graves face the Qibla (roughly east-northeast from Long
-                  Island). Tap a grave to select; use arrow keys for keyboard
+                  Tap a grave to select; use arrow keys for keyboard
                   navigation. Selecting places a 72-hour soft hold — no payment
                   required. For an in-person site walk, please{" "}
                   <a
@@ -536,11 +512,11 @@ export default function HomePage() {
                     </div>
                   </div>
 
-                  {/* Optional pre-pay add-ons */}
+                  {/* Pre-pay add-ons or defer to burial */}
                   <div className="border-t border-slate-100 pt-3 space-y-2">
                     <div className="flex items-center justify-between">
                       <div className="text-[11px] font-semibold text-slate-600 uppercase tracking-wide">
-                        Pre-pay services (optional)
+                        Pre-pay services
                       </div>
                       <span className="text-[10px] text-slate-400">
                         or pay at burial
@@ -601,7 +577,7 @@ export default function HomePage() {
                       htmlFor="donation"
                       className="text-slate-800 font-medium"
                     >
-                      Additional sadaqah (optional)
+                      Additional sadaqah
                     </label>
                     <div className="flex items-center gap-2 mt-1">
                       <span className="text-xs text-slate-500">$</span>

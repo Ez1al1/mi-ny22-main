@@ -32,7 +32,7 @@ export const PRICE_PER_PLOT       = 6000;
 export const OPENING_PRICE        = 2000;
 export const HEADSTONE_PRICE      = 4000;
 export const LIFETIME_CARE_FEE    = 1000;
-export const FUNERAL_SERVICES_FEE = 4000;
+export const FUNERAL_SERVICES_FEE = 5000;
 
 // Day-of-burial scheduling fees:
 export const SATURDAY_SURCHARGE   = 700;

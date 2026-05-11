@@ -505,7 +505,7 @@ export default function PurchaseAgreementPage() {
                   ($4,000) may be pre-paid at the time of grave reservation, or
                   settled at the time of burial — at the family's discretion.
                   Pre-payment locks in current pricing. The full all-in cost
-                  per grave is $17,000.
+                  per grave is $18,000.
                 </p>
 
                 <p>
