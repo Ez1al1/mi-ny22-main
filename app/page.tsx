@@ -26,31 +26,79 @@ import {
   type Plot,
 } from "@/lib/plots";
 
+/**
+ * Tiny presentational row for the per-grave bundle breakdown.
+ * Shows "<label> · 2 × $6,000" and the subtotal on the right.
+ */
+function PriceRow({
+  label,
+  perGrave,
+  qty,
+  subtotal,
+}: {
+  label: string;
+  perGrave: number;
+  qty: number;
+  subtotal: number;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-3 text-xs">
+      <div className="min-w-0">
+        <div className="text-slate-800">{label}</div>
+        <div className="text-[10px] text-slate-500">
+          {qty || 0} × {formatCurrency(perGrave)}
+        </div>
+      </div>
+      <div className="font-medium text-slate-900 shrink-0">
+        {formatCurrency(subtotal)}
+      </div>
+    </div>
+  );
+}
+
 export default function HomePage() {
   const { t } = useLanguage();
 
   const [selectedPlots, setSelectedPlots] = useState<string[]>([]);
-  const [includeOpening, setIncludeOpening] = useState(false);
-  const [includeHeadstone, setIncludeHeadstone] = useState(false);
-  const [includeLifetimeCare, setIncludeLifetimeCare] = useState(false);
   const [donation, setDonation] = useState<number | "">("");
 
-  const { baseSubtotal, total, monthlyPayment } = useMemo(() => {
-    const base = selectedPlots.length * PRICE_PER_PLOT;
-    const opening = includeOpening ? selectedPlots.length * OPENING_PRICE : 0;
-    const headstone = includeHeadstone ? selectedPlots.length * HEADSTONE_PRICE : 0;
-    const lifetimeCare = includeLifetimeCare
-      ? selectedPlots.length * LIFETIME_CARE_FEE
-      : 0;
+  // Per-grave bundle — every selected grave includes all four services.
+  const PER_GRAVE_TOTAL =
+    PRICE_PER_PLOT + OPENING_PRICE + HEADSTONE_PRICE + LIFETIME_CARE_FEE;
+
+  const {
+    plotSubtotal,
+    openingSubtotal,
+    headstoneSubtotal,
+    careSubtotal,
+    servicesSubtotal,
+    total,
+    monthlyPayment,
+  } = useMemo(() => {
+    const n = selectedPlots.length;
+    const plotSubtotal = n * PRICE_PER_PLOT;
+    const openingSubtotal = n * OPENING_PRICE;
+    const headstoneSubtotal = n * HEADSTONE_PRICE;
+    const careSubtotal = n * LIFETIME_CARE_FEE;
+    const servicesSubtotal =
+      plotSubtotal + openingSubtotal + headstoneSubtotal + careSubtotal;
     const donationValue =
       typeof donation === "number" && donation > 0 ? donation : 0;
-    const total = base + opening + headstone + lifetimeCare + donationValue;
+    const total = servicesSubtotal + donationValue;
     const monthly =
-      selectedPlots.length >= PAYMENT_PLAN_MIN_PLOTS && base > 0
-        ? Math.round(base / PAYMENT_PLAN_MONTHS)
+      n >= PAYMENT_PLAN_MIN_PLOTS && servicesSubtotal > 0
+        ? Math.round(servicesSubtotal / PAYMENT_PLAN_MONTHS)
         : 0;
-    return { baseSubtotal: base, total, monthlyPayment: monthly };
-  }, [selectedPlots, includeOpening, includeHeadstone, includeLifetimeCare, donation]);
+    return {
+      plotSubtotal,
+      openingSubtotal,
+      headstoneSubtotal,
+      careSubtotal,
+      servicesSubtotal,
+      total,
+      monthlyPayment: monthly,
+    };
+  }, [selectedPlots, donation]);
 
   const handleTogglePlot = (plot: Plot) => {
     if (plot.status !== "available") return;
@@ -75,13 +123,11 @@ export default function HomePage() {
     selectedPlots.length + (selectedPlots.length === 1 ? " grave" : " graves");
 
   const isPaymentPlanEligible =
-    selectedPlots.length >= PAYMENT_PLAN_MIN_PLOTS && baseSubtotal > 0;
+    selectedPlots.length >= PAYMENT_PLAN_MIN_PLOTS && servicesSubtotal > 0;
 
   const reviewHref =
     selectedPlots.length > 0
-      ? `/purchase-agreement?graves=${selectedPlots.join(
-          ","
-        )}&burial=${includeOpening}&headstone=${includeHeadstone}&lifetimeCare=${includeLifetimeCare}`
+      ? `/purchase-agreement?graves=${selectedPlots.join(",")}`
       : "#";
 
   return (
@@ -138,8 +184,10 @@ export default function HomePage() {
 
               <p className="text-[11px] text-slate-500 mt-4">
                 <span className="font-semibold text-slate-700">Pricing:</span>{" "}
-                $6,000 per grave · {TOTAL_GRAVES} total graves ·{" "}
-                {TOTAL_GRAVES - 1} currently available
+                {formatCurrency(PER_GRAVE_TOTAL)} per grave, all-in (plot
+                $6,000 + burial $2,000 + headstone $4,000 + lifetime care
+                $1,000) · {TOTAL_GRAVES} total graves · {TOTAL_GRAVES - 1}{" "}
+                currently available
               </p>
             </div>
 
@@ -468,73 +516,43 @@ export default function HomePage() {
                     </div>
                   </div>
 
+                  {/* Per-grave bundle breakdown — every grave includes all services */}
                   <div className="border-t border-slate-100 pt-3 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-700">Grave subtotal</span>
-                      <span className="font-semibold text-slate-900">
-                        {formatCurrency(baseSubtotal)}
+                    <div className="text-[11px] font-semibold text-slate-600 uppercase tracking-wide">
+                      Included with every grave
+                    </div>
+
+                    <PriceRow
+                      label="Grave plot"
+                      perGrave={PRICE_PER_PLOT}
+                      qty={selectedPlots.length}
+                      subtotal={plotSubtotal}
+                    />
+                    <PriceRow
+                      label="Burial / opening services"
+                      perGrave={OPENING_PRICE}
+                      qty={selectedPlots.length}
+                      subtotal={openingSubtotal}
+                    />
+                    <PriceRow
+                      label="Standard headstone package"
+                      perGrave={HEADSTONE_PRICE}
+                      qty={selectedPlots.length}
+                      subtotal={headstoneSubtotal}
+                    />
+                    <PriceRow
+                      label="Lifetime care fee"
+                      perGrave={LIFETIME_CARE_FEE}
+                      qty={selectedPlots.length}
+                      subtotal={careSubtotal}
+                    />
+
+                    <div className="flex items-center justify-between pt-1 mt-1 border-t border-dashed border-slate-200 text-[11px] text-slate-500">
+                      <span>Per-grave total</span>
+                      <span className="font-semibold text-slate-700">
+                        {formatCurrency(PER_GRAVE_TOTAL)}
                       </span>
                     </div>
-                  </div>
-
-                  {/* Add-on services */}
-                  <div className="border-t border-slate-100 pt-3 space-y-3">
-                    <div className="text-[11px] font-semibold text-slate-600 uppercase tracking-wide">
-                      Optional services
-                    </div>
-
-                    <label className="flex items-start gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        className="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
-                        checked={includeOpening}
-                        onChange={(e) => setIncludeOpening(e.target.checked)}
-                      />
-                      <div className="space-y-0.5">
-                        <div className="text-slate-800 font-medium">
-                          Burial / opening services
-                        </div>
-                        <div className="text-[11px] text-slate-500">
-                          $2,000 per grave · single or double depth.
-                        </div>
-                      </div>
-                    </label>
-
-                    <label className="flex items-start gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        className="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
-                        checked={includeHeadstone}
-                        onChange={(e) => setIncludeHeadstone(e.target.checked)}
-                      />
-                      <div className="space-y-0.5">
-                        <div className="text-slate-800 font-medium">
-                          Standard headstone package
-                        </div>
-                        <div className="text-[11px] text-slate-500">
-                          $4,000 per grave · foundation &amp; up to 90 characters.
-                        </div>
-                      </div>
-                    </label>
-
-                    <label className="flex items-start gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        className="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
-                        checked={includeLifetimeCare}
-                        onChange={(e) =>
-                          setIncludeLifetimeCare(e.target.checked)
-                        }
-                      />
-                      <div className="space-y-0.5">
-                        <div className="text-slate-800 font-medium">
-                          Lifetime care fee
-                        </div>
-                        <div className="text-[11px] text-slate-500">
-                          $1,000 per grave · upkeep in perpetuity.
-                        </div>
-                      </div>
-                    </label>
                   </div>
 
                   {/* Sadaqah */}

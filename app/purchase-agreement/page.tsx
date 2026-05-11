@@ -9,18 +9,16 @@ type BurialDay = "" | "weekday" | "saturday" | "sundayHoliday";
 type BurialDepth = "" | "single" | "double";
 
 const PLOT_PRICE = 6000;
+const OPENING_PRICE = 2000;
 const HEADSTONE_PRICE = 4000;
 const SATURDAY_SURCHARGE = 700;
 const LIFETIME_CARE_FEE = 1000;
+const PER_GRAVE_BUNDLE =
+  PLOT_PRICE + OPENING_PRICE + HEADSTONE_PRICE + LIFETIME_CARE_FEE;
 
 export default function PurchaseAgreementPage() {
-  const [services, setServices] = useState({
-    plot: true,
-    burial: false,
-    headstone: false,
-    lifetimeCare: false,
-  });
-
+  // All services are bundled per-grave — no longer optional.
+  // Day and depth remain user choices because they affect scheduling.
   const [burialDay, setBurialDay] = useState<BurialDay>("");
   const [burialDepth, setBurialDepth] = useState<BurialDepth>("");
 
@@ -48,37 +46,38 @@ export default function PurchaseAgreementPage() {
     if (gravesParam) {
       setSelectedGraves(gravesParam.split(",").filter(Boolean));
     }
-    if (params.get("burial") === "true") updateService("burial", true);
-    if (params.get("headstone") === "true") updateService("headstone", true);
-    if (params.get("lifetimeCare") === "true") updateService("lifetimeCare", true);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const burialBasePrice = useMemo(() => {
-    if (!services.burial) return 0;
-    if (burialDepth === "single" || burialDepth === "double") return 2000;
-    return 0;
-  }, [services.burial, burialDepth]);
+  const numGraves = Math.max(selectedGraves.length, 1);
 
+  // Burial opening is now part of the per-grave bundle, $2,000 per grave.
+  const burialBasePrice = useMemo(
+    () => numGraves * OPENING_PRICE,
+    [numGraves]
+  );
+
+  // Day surcharges apply per grave (e.g., a double burial on Saturday).
   const burialDayAdjustment = useMemo(() => {
-    if (!services.burial) return 0;
-    if (burialDay === "saturday") return SATURDAY_SURCHARGE;
-    if (burialDay === "sundayHoliday") return burialBasePrice;
+    if (burialDay === "saturday") return numGraves * SATURDAY_SURCHARGE;
+    if (burialDay === "sundayHoliday") return burialBasePrice; // doubles the opening fee
     return 0;
-  }, [services.burial, burialDay, burialBasePrice]);
+  }, [burialDay, burialBasePrice, numGraves]);
 
-  const total = useMemo(() => {
-    return (
-      (services.plot ? PLOT_PRICE : 0) +
-      (services.headstone ? HEADSTONE_PRICE : 0) +
-      (services.lifetimeCare ? LIFETIME_CARE_FEE : 0) +
-      burialBasePrice +
-      burialDayAdjustment
-    );
-  }, [services.plot, services.headstone, services.lifetimeCare, burialBasePrice, burialDayAdjustment]);
+  // Per-grave bundle: plot + opening + headstone + lifetime care.
+  const bundleSubtotal = useMemo(
+    () =>
+      numGraves *
+      (PLOT_PRICE + OPENING_PRICE + HEADSTONE_PRICE + LIFETIME_CARE_FEE),
+    [numGraves]
+  );
 
-  const isBurialComplete =
-    !services.burial || (burialDay !== "" && burialDepth !== "");
+  const total = useMemo(
+    () => bundleSubtotal + burialDayAdjustment,
+    [bundleSubtotal, burialDayAdjustment]
+  );
+
+  // Day & depth are still required because they affect scheduling.
+  const isBurialComplete = burialDay !== "" && burialDepth !== "";
 
   const allAcknowledged =
     acknowledgments.general &&
@@ -92,15 +91,6 @@ export default function PurchaseAgreementPage() {
     formData.phone.trim();
 
   const canSubmit = Boolean(isFormComplete && isBurialComplete && allAcknowledged);
-
-  function updateService<K extends keyof typeof services>(key: K, value: boolean) {
-    setServices((prev) => ({ ...prev, [key]: value }));
-
-    if (key === "burial" && !value) {
-      setBurialDay("");
-      setBurialDepth("");
-    }
-  }
 
   function updateAcknowledgment<K extends keyof typeof acknowledgments>(
     key: K,
@@ -133,9 +123,18 @@ export default function PurchaseAgreementPage() {
         },
         body: JSON.stringify({
           formData,
-          services,
+          graves: selectedGraves,
+          numGraves,
+          bundle: {
+            plot: PLOT_PRICE,
+            opening: OPENING_PRICE,
+            headstone: HEADSTONE_PRICE,
+            lifetimeCare: LIFETIME_CARE_FEE,
+            perGrave: PER_GRAVE_BUNDLE,
+          },
           burialDay,
           burialDepth,
+          burialDayAdjustment,
           total,
         }),
       });
@@ -249,7 +248,7 @@ export default function PurchaseAgreementPage() {
                   <div>
                     <h2 className="text-sm font-semibold text-slate-900">Graves selected from main page</h2>
                     <p className="text-[11px] text-slate-600 mt-0.5">
-                      {selectedGraves.length} {selectedGraves.length === 1 ? "grave" : "graves"} pre-filled from your selection. You can adjust services below.
+                      {selectedGraves.length} {selectedGraves.length === 1 ? "grave" : "graves"} pre-filled from your selection. The full bundle below is applied to each grave.
                     </p>
                   </div>
                   <Link href="/#plots" className="text-[11px] text-emerald-700 hover:underline shrink-0">
@@ -267,103 +266,103 @@ export default function PurchaseAgreementPage() {
             )}
 
             <section className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 shadow-sm">
-              <h2 className="text-xl font-semibold tracking-tight text-slate-900 mb-4">
-                1. Select services
+              <h2 className="text-xl font-semibold tracking-tight text-slate-900 mb-2">
+                1. What's included
               </h2>
+              <p className="text-xs text-slate-600 mb-4">
+                Every grave includes the complete bundle below — required for a
+                proper Islamic burial and cemetery operations. Each fee is
+                multiplied by the number of graves selected.
+              </p>
 
-              <div className="space-y-4 text-sm">
-                <label className="flex items-start gap-3 cursor-pointer rounded-2xl border border-slate-200 p-4 hover:border-emerald-300 hover:bg-emerald-50/30">
-                  <input
-                    type="checkbox"
-                    checked={services.plot}
-                    onChange={(e) => updateService("plot", e.target.checked)}
-                    className="mt-1"
-                  />
-                  <div>
-                    <div className="font-semibold text-slate-900">Grave Plot</div>
-                    <div className="text-slate-500">$6,000</div>
-                  </div>
-                </label>
-
-                <label className="flex items-start gap-3 cursor-pointer rounded-2xl border border-slate-200 p-4 hover:border-emerald-300 hover:bg-emerald-50/30">
-                  <input
-                    type="checkbox"
-                    checked={services.burial}
-                    onChange={(e) => updateService("burial", e.target.checked)}
-                    className="mt-1"
-                  />
-                  <div>
-                    <div className="font-semibold text-slate-900">Burial / Opening Services</div>
-                    <div className="text-slate-500">
-                      $2,000 · Single or double depth
+              <div className="space-y-2 text-sm">
+                {[
+                  {
+                    name: "Grave plot",
+                    each: PLOT_PRICE,
+                    desc: "Permanent grave allocation within the MI-NY Muslim section.",
+                  },
+                  {
+                    name: "Burial / opening services",
+                    each: OPENING_PRICE,
+                    desc: "Grave opening and closing. Same price for single or double depth.",
+                  },
+                  {
+                    name: "Standard headstone package",
+                    each: HEADSTONE_PRICE,
+                    desc: "Foundation and up to 90 characters of inscription.",
+                  },
+                  {
+                    name: "Lifetime care fee",
+                    each: LIFETIME_CARE_FEE,
+                    desc: "Landscaping and grave upkeep in perpetuity.",
+                  },
+                ].map((s) => (
+                  <div
+                    key={s.name}
+                    className="flex items-start justify-between gap-4 rounded-2xl border border-slate-200 bg-emerald-50/30 p-4"
+                  >
+                    <div className="flex items-start gap-3">
+                      <span className="mt-0.5 inline-flex h-5 w-5 rounded-full bg-emerald-600 text-white items-center justify-center text-[10px]">
+                        ✓
+                      </span>
+                      <div>
+                        <div className="font-semibold text-slate-900">{s.name}</div>
+                        <div className="text-slate-500 text-xs">{s.desc}</div>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="text-slate-700 text-xs">
+                        ${s.each.toLocaleString()} × {numGraves}
+                      </div>
+                      <div className="font-semibold text-slate-900">
+                        ${(s.each * numGraves).toLocaleString()}
+                      </div>
                     </div>
                   </div>
-                </label>
+                ))}
 
-                {services.burial && (
-                  <div className="grid md:grid-cols-2 gap-4 rounded-2xl bg-slate-50 border border-slate-200 p-4">
-                    <div>
-                      <label className="block mb-1.5 text-xs font-medium text-slate-700">
-                        Burial Depth
-                      </label>
-                      <select
-                        value={burialDepth}
-                        onChange={(e) => setBurialDepth(e.target.value as BurialDepth)}
-                        className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-slate-900 text-sm bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500"
-                      >
-                        <option value="">Select burial depth</option>
-                        <option value="single">Single Depth — $2,000</option>
-                        <option value="double">Double Depth — $2,000</option>
-                      </select>
-                    </div>
+                <div className="flex items-center justify-between pt-3 px-1 text-xs text-slate-500">
+                  <span>Per-grave bundle</span>
+                  <span className="font-semibold text-slate-700">
+                    ${PER_GRAVE_BUNDLE.toLocaleString()}
+                  </span>
+                </div>
+              </div>
 
-                    <div>
-                      <label className="block mb-1.5 text-xs font-medium text-slate-700">
-                        Burial Day
-                      </label>
-                      <select
-                        value={burialDay}
-                        onChange={(e) => setBurialDay(e.target.value as BurialDay)}
-                        className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-slate-900 text-sm bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500"
-                      >
-                        <option value="">Select burial day</option>
-                        <option value="weekday">Monday–Friday</option>
-                        <option value="saturday">Saturday (+$700)</option>
-                        <option value="sundayHoliday">Sunday / Holiday (burial fee doubled)</option>
-                      </select>
-                    </div>
-                  </div>
-                )}
+              <div className="mt-6 grid md:grid-cols-2 gap-4 rounded-2xl bg-slate-50 border border-slate-200 p-4">
+                <div>
+                  <label className="block mb-1.5 text-xs font-medium text-slate-700">
+                    Burial depth (required for scheduling)
+                  </label>
+                  <select
+                    value={burialDepth}
+                    onChange={(e) => setBurialDepth(e.target.value as BurialDepth)}
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-slate-900 text-sm bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500"
+                  >
+                    <option value="">Select burial depth</option>
+                    <option value="single">Single depth (same fee)</option>
+                    <option value="double">Double depth (same fee)</option>
+                  </select>
+                </div>
 
-                <label className="flex items-start gap-3 cursor-pointer rounded-2xl border border-slate-200 p-4 hover:border-emerald-300 hover:bg-emerald-50/30">
-                  <input
-                    type="checkbox"
-                    checked={services.headstone}
-                    onChange={(e) => updateService("headstone", e.target.checked)}
-                    className="mt-1"
-                  />
-                  <div>
-                    <div className="font-semibold text-slate-900">Standard Headstone Package</div>
-                    <div className="text-slate-500">
-                      $4,000 · Includes foundation and up to 90 characters
-                    </div>
-                  </div>
-                </label>
-
-                <label className="flex items-start gap-3 cursor-pointer rounded-2xl border border-slate-200 p-4 hover:border-emerald-300 hover:bg-emerald-50/30">
-                  <input
-                    type="checkbox"
-                    checked={services.lifetimeCare}
-                    onChange={(e) => updateService("lifetimeCare", e.target.checked)}
-                    className="mt-1"
-                  />
-                  <div>
-                    <div className="font-semibold text-slate-900">Lifetime Care Fee</div>
-                    <div className="text-slate-500">
-                      $1,000 · Covers ongoing maintenance, landscaping, and grave upkeep in perpetuity
-                    </div>
-                  </div>
-                </label>
+                <div>
+                  <label className="block mb-1.5 text-xs font-medium text-slate-700">
+                    Burial day (affects scheduling fees)
+                  </label>
+                  <select
+                    value={burialDay}
+                    onChange={(e) => setBurialDay(e.target.value as BurialDay)}
+                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-slate-900 text-sm bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500"
+                  >
+                    <option value="">Select burial day</option>
+                    <option value="weekday">Monday–Friday (no surcharge)</option>
+                    <option value="saturday">Saturday (+$700 per grave)</option>
+                    <option value="sundayHoliday">
+                      Sunday / Holiday (opening fee doubled)
+                    </option>
+                  </select>
+                </div>
               </div>
             </section>
 
@@ -604,47 +603,47 @@ export default function PurchaseAgreementPage() {
 
 
               <div className="space-y-3 text-xs">
-                {services.plot && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-300">Grave Plot</span>
-                    <span>${PLOT_PRICE.toLocaleString()}</span>
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-300">
+                    Grave plot · {numGraves} × ${PLOT_PRICE.toLocaleString()}
+                  </span>
+                  <span>${(numGraves * PLOT_PRICE).toLocaleString()}</span>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-300">
+                    Burial / opening · {numGraves} × ${OPENING_PRICE.toLocaleString()}
+                  </span>
+                  <span>${(numGraves * OPENING_PRICE).toLocaleString()}</span>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-300">
+                    Headstone · {numGraves} × ${HEADSTONE_PRICE.toLocaleString()}
+                  </span>
+                  <span>${(numGraves * HEADSTONE_PRICE).toLocaleString()}</span>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-300">
+                    Lifetime care · {numGraves} × ${LIFETIME_CARE_FEE.toLocaleString()}
+                  </span>
+                  <span>${(numGraves * LIFETIME_CARE_FEE).toLocaleString()}</span>
+                </div>
+
+                {burialDay === "saturday" && burialDayAdjustment > 0 && (
+                  <div className="flex items-center justify-between text-amber-200">
+                    <span>
+                      Saturday surcharge · {numGraves} × ${SATURDAY_SURCHARGE.toLocaleString()}
+                    </span>
+                    <span>${burialDayAdjustment.toLocaleString()}</span>
                   </div>
                 )}
 
-                {services.burial && burialBasePrice > 0 && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-300">Burial Services</span>
-                    <span>${burialBasePrice.toLocaleString()}</span>
-                  </div>
-                )}
-
-                {services.burial && burialDay === "saturday" && burialDayAdjustment > 0 && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-300">Saturday Surcharge</span>
-                    <span>${SATURDAY_SURCHARGE.toLocaleString()}</span>
-                  </div>
-                )}
-
-                {services.burial &&
-                  burialDay === "sundayHoliday" &&
-                  burialDayAdjustment > 0 && (
-                    <div className="flex items-center justify-between">
-                      <span className="text-slate-300">Sunday / Holiday Adjustment</span>
-                      <span>${burialDayAdjustment.toLocaleString()}</span>
-                    </div>
-                  )}
-
-                {services.headstone && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-300">Headstone Package</span>
-                    <span>${HEADSTONE_PRICE.toLocaleString()}</span>
-                  </div>
-                )}
-
-                {services.lifetimeCare && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-slate-300">Lifetime Care Fee</span>
-                    <span>${LIFETIME_CARE_FEE.toLocaleString()}</span>
+                {burialDay === "sundayHoliday" && burialDayAdjustment > 0 && (
+                  <div className="flex items-center justify-between text-amber-200">
+                    <span>Sunday / holiday opening fee doubled</span>
+                    <span>+${burialDayAdjustment.toLocaleString()}</span>
                   </div>
                 )}
               </div>
