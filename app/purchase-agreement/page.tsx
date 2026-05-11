@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 type BurialDay = "" | "weekday" | "saturday" | "sundayHoliday";
 type BurialDepth = "" | "single" | "double";
@@ -35,8 +35,22 @@ export default function PurchaseAgreementPage() {
     headstoneRules: false,
   });
 
+  const [selectedGraves, setSelectedGraves] = useState<string[]>([]);
   const [submitted, setSubmitted] = useState(false);
   const [referenceId, setReferenceId] = useState("");
+
+  // Pre-populate from main page selections passed via URL params
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const gravesParam = params.get("graves");
+    if (gravesParam) {
+      setSelectedGraves(gravesParam.split(",").filter(Boolean));
+    }
+    if (params.get("burial") === "true") updateService("burial", true);
+    if (params.get("headstone") === "true") updateService("headstone", true);
+    if (params.get("lifetimeCare") === "true") updateService("lifetimeCare", true);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const year = useMemo(() => new Date().getFullYear(), []);
 
@@ -287,6 +301,31 @@ export default function PurchaseAgreementPage() {
       <main className="py-10 lg:py-14">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-[1.2fr_0.8fr] gap-8 lg:gap-10">
           <div className="space-y-6">
+
+            {/* Selected graves — pre-populated from main page */}
+            {selectedGraves.length > 0 && (
+              <section className="bg-emerald-50 border border-emerald-200 rounded-3xl p-5 sm:p-6">
+                <div className="flex items-start justify-between gap-4 mb-3">
+                  <div>
+                    <h2 className="text-sm font-semibold text-slate-900">Graves selected from main page</h2>
+                    <p className="text-[11px] text-slate-600 mt-0.5">
+                      {selectedGraves.length} {selectedGraves.length === 1 ? "grave" : "graves"} pre-filled from your selection. You can adjust services below.
+                    </p>
+                  </div>
+                  <Link href="/#plots" className="text-[11px] text-emerald-700 hover:underline shrink-0">
+                    ← Edit selection
+                  </Link>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {selectedGraves.map((g) => (
+                    <span key={g} className="inline-flex items-center px-2.5 py-1 rounded-full bg-white border border-emerald-300 text-emerald-800 text-xs font-medium">
+                      {g}
+                    </span>
+                  ))}
+                </div>
+              </section>
+            )}
+
             <section className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 shadow-sm">
               <h2 className="text-xl font-semibold tracking-tight text-slate-900 mb-4">
                 1. Select services
@@ -606,9 +645,23 @@ export default function PurchaseAgreementPage() {
           <aside className="space-y-6">
             <div className="bg-slate-900 text-slate-50 rounded-3xl p-5 shadow-sm">
               <div className="text-sm font-semibold mb-1">Pricing summary</div>
-              <p className="text-[11px] text-slate-300 mb-4">
+              <p className="text-[11px] text-slate-300 mb-3">
                 Review your estimated total below. Overtime is not included.
               </p>
+
+              {selectedGraves.length > 0 && (
+                <div className="mb-3 pb-3 border-b border-slate-700">
+                  <div className="text-[10px] uppercase tracking-wide text-slate-400 mb-1.5">Selected graves</div>
+                  <div className="flex flex-wrap gap-1">
+                    {selectedGraves.map((g) => (
+                      <span key={g} className="inline-flex items-center px-2 py-0.5 rounded-full bg-slate-700 text-slate-200 text-[10px]">
+                        {g}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
 
               <div className="space-y-3 text-xs">
                 {services.plot && (
