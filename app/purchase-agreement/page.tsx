@@ -6,15 +6,17 @@ import { useMemo, useState } from "react";
 type BurialDay = "" | "weekday" | "saturday" | "sundayHoliday";
 type BurialDepth = "" | "single" | "double";
 
-const PLOT_PRICE = 5500;
-const HEADSTONE_PRICE = 3500;
+const PLOT_PRICE = 6000;
+const HEADSTONE_PRICE = 4000;
 const SATURDAY_SURCHARGE = 700;
+const LIFETIME_CARE_FEE = 1000;
 
 export default function PurchaseAgreementPage() {
   const [services, setServices] = useState({
     plot: true,
     burial: false,
     headstone: false,
+    lifetimeCare: false,
   });
 
   const [burialDay, setBurialDay] = useState<BurialDay>("");
@@ -40,8 +42,7 @@ export default function PurchaseAgreementPage() {
 
   const burialBasePrice = useMemo(() => {
     if (!services.burial) return 0;
-    if (burialDepth === "single") return 1800;
-    if (burialDepth === "double") return 2000;
+    if (burialDepth === "single" || burialDepth === "double") return 2000;
     return 0;
   }, [services.burial, burialDepth]);
 
@@ -56,10 +57,11 @@ export default function PurchaseAgreementPage() {
     return (
       (services.plot ? PLOT_PRICE : 0) +
       (services.headstone ? HEADSTONE_PRICE : 0) +
+      (services.lifetimeCare ? LIFETIME_CARE_FEE : 0) +
       burialBasePrice +
       burialDayAdjustment
     );
-  }, [services.plot, services.headstone, burialBasePrice, burialDayAdjustment]);
+  }, [services.plot, services.headstone, services.lifetimeCare, burialBasePrice, burialDayAdjustment]);
 
   const isBurialComplete =
     !services.burial || (burialDay !== "" && burialDepth !== "");
@@ -300,7 +302,7 @@ export default function PurchaseAgreementPage() {
                   />
                   <div>
                     <div className="font-semibold text-slate-900">Grave Plot</div>
-                    <div className="text-slate-500">$5,500</div>
+                    <div className="text-slate-500">$6,000</div>
                   </div>
                 </label>
 
@@ -314,7 +316,7 @@ export default function PurchaseAgreementPage() {
                   <div>
                     <div className="font-semibold text-slate-900">Burial / Opening Services</div>
                     <div className="text-slate-500">
-                      Single depth: $1,800 · Double depth: $2,000
+                      $2,000 · Single or double depth
                     </div>
                   </div>
                 </label>
@@ -331,7 +333,7 @@ export default function PurchaseAgreementPage() {
                         className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-slate-900 text-sm bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500"
                       >
                         <option value="">Select burial depth</option>
-                        <option value="single">Single Depth — $1,800</option>
+                        <option value="single">Single Depth — $2,000</option>
                         <option value="double">Double Depth — $2,000</option>
                       </select>
                     </div>
@@ -364,7 +366,22 @@ export default function PurchaseAgreementPage() {
                   <div>
                     <div className="font-semibold text-slate-900">Standard Headstone Package</div>
                     <div className="text-slate-500">
-                      $3,500 · Includes foundation and up to 90 characters
+                      $4,000 · Includes foundation and up to 90 characters
+                    </div>
+                  </div>
+                </label>
+
+                <label className="flex items-start gap-3 cursor-pointer rounded-2xl border border-slate-200 p-4 hover:border-emerald-300 hover:bg-emerald-50/30">
+                  <input
+                    type="checkbox"
+                    checked={services.lifetimeCare}
+                    onChange={(e) => updateService("lifetimeCare", e.target.checked)}
+                    className="mt-1"
+                  />
+                  <div>
+                    <div className="font-semibold text-slate-900">Lifetime Care Fee</div>
+                    <div className="text-slate-500">
+                      $1,000 · Covers ongoing maintenance, landscaping, and grave upkeep in perpetuity
                     </div>
                   </div>
                 </label>
@@ -412,16 +429,22 @@ export default function PurchaseAgreementPage() {
               <div className="max-h-[420px] overflow-y-auto rounded-2xl bg-slate-50 border border-slate-200 p-4 space-y-4 text-sm text-slate-600 leading-relaxed">
                 <p>
                   <span className="font-semibold text-slate-900">Grave Purchase:</span>{" "}
-                  The price per grave is $5,500. This includes the grave plot and
-                  perpetual care. Twenty-five percent of each plot sale is allocated
+                  The price per grave is $6,000. This includes the grave plot.
+                  Twenty-five percent of each plot sale is allocated
                   to a perpetual care fund for ongoing cemetery maintenance.
                 </p>
 
                 <p>
                   <span className="font-semibold text-slate-900">Burial Pricing:</span>{" "}
-                  Monday through Friday pricing is $1,800 for single depth burial and
-                  $2,000 for double depth burial. Saturday burial adds $700. Sunday
-                  and holiday burial pricing is double the standard burial fee.
+                  Grave opening and closing is $2,000 regardless of single or double
+                  depth burial. Saturday burial adds $700. Sunday and holiday burial
+                  pricing is double the standard burial fee.
+                </p>
+
+                <p>
+                  <span className="font-semibold text-slate-900">Lifetime Care Fee:</span>{" "}
+                  A one-time lifetime care fee of $1,000 covers ongoing maintenance,
+                  landscaping, and grave upkeep in perpetuity.
                 </p>
 
                 <p>
@@ -433,7 +456,7 @@ export default function PurchaseAgreementPage() {
 
                 <p>
                   <span className="font-semibold text-slate-900">Headstone Package:</span>{" "}
-                  The standard headstone package is $3,500 and includes one
+                  The standard headstone package is $4,000 and includes one
                   headstone, foundation, and up to 90 characters of inscription.
                 </p>
 
@@ -622,6 +645,13 @@ export default function PurchaseAgreementPage() {
                   <div className="flex items-center justify-between">
                     <span className="text-slate-300">Headstone Package</span>
                     <span>${HEADSTONE_PRICE.toLocaleString()}</span>
+                  </div>
+                )}
+
+                {services.lifetimeCare && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-300">Lifetime Care Fee</span>
+                    <span>${LIFETIME_CARE_FEE.toLocaleString()}</span>
                   </div>
                 )}
               </div>

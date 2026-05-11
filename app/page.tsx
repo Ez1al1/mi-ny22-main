@@ -603,9 +603,9 @@ export default function HomePage() {
                       <tr>
                         <td className="px-3 py-2 font-medium">Grave opening &amp; closing</td>
                         <td className="px-3 py-2 text-slate-600">
-                          Cemetery crew to open and close the grave on day of burial.
+                          Cemetery crew to open and close the grave on day of burial. Single or double depth.
                         </td>
-                        <td className="px-3 py-2 text-right">$1,200–$1,800</td>
+                        <td className="px-3 py-2 text-right">$2,000</td>
                       </tr>
                       <tr>
                         <td className="px-3 py-2 font-medium">Body preparation (ghusl)</td>
